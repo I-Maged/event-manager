@@ -1,5 +1,4 @@
 import { prisma } from '@/db'
-import { embeddingModelName } from './embeddings-provider'
 
 function parseVector(text: string | null): number[] | null {
   if (!text) return null
@@ -17,7 +16,6 @@ export type UserTasteVector = {
 }
 
 export async function getUserTaste(userId: string): Promise<UserTasteVector | null> {
-  const currentModel = embeddingModelName()
   const rows = await prisma.$queryRaw<
     { embedding: string | null; embeddingModel: string | null; embeddingDimensions: number | null }[]
   >`
@@ -31,7 +29,7 @@ export async function getUserTaste(userId: string): Promise<UserTasteVector | nu
   if (
     !row ||
     !row.embedding ||
-    row.embeddingModel !== currentModel ||
+    row.embeddingModel == null ||
     row.embeddingDimensions == null
   ) {
     return null
@@ -42,7 +40,6 @@ export async function getUserTaste(userId: string): Promise<UserTasteVector | nu
 }
 
 export async function recomputeUserTaste(userId: string): Promise<number[] | null> {
-  const model = embeddingModelName()
   const rows = await prisma.$queryRaw<
     {
       id: string
@@ -61,38 +58,51 @@ export async function recomputeUserTaste(userId: string): Promise<number[] | nul
     WHERE r."userId" = ${userId}
       AND r."status" IN ('GOING','MAYBE')
       AND e."embedding" IS NOT NULL
-      AND e."embeddingModel" = ${model}
+      AND e."embeddingModel" IS NOT NULL
       AND e."embeddingDimensions" IS NOT NULL
     ORDER BY e."embeddedAt" DESC NULLS LAST
   `
 
-  // Different dimension groups cannot be compared or averaged. Pick the
-  // dimensions of the most recently embedded valid current-model event.
+  // Different models and dimensions cannot be compared or averaged. Use the
+  // model and dimensions of the most recently embedded valid event and ignore
+  // every row that does not share them.
+  let model: string | null = null
   let dimensions: number | null = null
   for (const r of rows) {
     const vec = parseVector(r.embedding)
-    if (vec && r.embeddingDimensions != null && vec.length === r.embeddingDimensions) {
+    if (
+      vec &&
+      r.embeddingModel != null &&
+      r.embeddingDimensions != null &&
+      vec.length === r.embeddingDimensions
+    ) {
+      model = r.embeddingModel
       dimensions = vec.length
       break
     }
   }
 
   const compatible =
-    dimensions == null
+    model == null || dimensions == null
       ? []
       : rows
-          .filter((r) => r.embeddingDimensions === dimensions)
+          .filter(
+            (r) =>
+              r.embeddingModel === model &&
+              r.embeddingDimensions === dimensions,
+          )
           .map((r) => ({ r, vec: parseVector(r.embedding) }))
           .filter(
             (entry): entry is { r: (typeof rows)[number]; vec: number[] } =>
               entry.vec != null && entry.vec.length === dimensions,
           )
 
-  if (dimensions == null || compatible.length === 0) {
+  if (model == null || dimensions == null || compatible.length === 0) {
     await prisma.$executeRaw`DELETE FROM "UserTaste" WHERE "userId" = ${userId}`
     return null
   }
   const dims = dimensions
+  const tasteModel = model
 
   const now = Date.now()
   let sum: number[] | null = null
@@ -112,10 +122,10 @@ export async function recomputeUserTaste(userId: string): Promise<number[] | nul
   const json = JSON.stringify(avg)
   await prisma.$executeRaw`
     INSERT INTO "UserTaste" ("id","userId","embedding","embeddingModel","embeddingDimensions","eventCount","createdAt","updatedAt")
-    VALUES (gen_random_uuid()::text, ${userId}, ${json}::vector, ${model}, ${dims}, ${compatible.length}, NOW(), NOW())
+    VALUES (gen_random_uuid()::text, ${userId}, ${json}::vector, ${tasteModel}, ${dims}, ${compatible.length}, NOW(), NOW())
     ON CONFLICT ("userId") DO UPDATE
       SET "embedding" = ${json}::vector,
-          "embeddingModel" = ${model},
+          "embeddingModel" = ${tasteModel},
           "embeddingDimensions" = ${dims},
           "eventCount" = ${compatible.length},
           "updatedAt" = NOW()
