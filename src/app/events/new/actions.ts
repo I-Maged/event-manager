@@ -11,7 +11,7 @@ import {
 } from '@/lib/event-validation';
 import { resolveOrganizerName, capacityHint } from '@/lib/events';
 import { draftDescription } from '@/lib/ai/event-copilot';
-import { chatModel } from '@/lib/ai/gateway';
+import { chatModelName } from '@/lib/ai/chat-provider';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { embedEventNow } from '@/lib/ai/embeddings';
 
@@ -91,12 +91,19 @@ export async function draftEventDescription(
 
   const result = await draftDescription(merged);
 
+  let model = 'unconfigured';
+  try {
+    model = chatModelName();
+  } catch {
+    // A failed/misconfigured provider must still leave a failure audit row.
+  }
+
   const audit = await prisma.copilotAudit.create({
     data: {
       userId,
       eventId: eventId ?? null,
       input: merged as unknown as object,
-      model: chatModel(),
+      model,
       rawOutput: result.ok ? result.raw : (result as { raw?: string }).raw ?? null,
       suggestion: result.ok
         ? (result.suggestion as unknown as object)

@@ -3,8 +3,8 @@
 import { auth } from '@/lib/auth/server'
 import { enforceRateLimit } from '@/lib/rate-limit'
 import { prisma } from '@/db'
-import { parseNaturalLanguageQuery } from '@/lib/ai/nl-search'
-import { embeddingModel, chatModel } from '@/lib/ai/gateway'
+import { parseNaturalLanguageQueryDetailed } from '@/lib/ai/nl-search'
+import { chatModelName } from '@/lib/ai/chat-provider'
 
 export async function searchEventsNL(query: string) {
   const { data: session } = await auth.getSession()
@@ -15,21 +15,22 @@ export async function searchEventsNL(query: string) {
     if (limited) return { ok: false as const, error: limited.error, filters: null }
   }
 
-  const filters = await parseNaturalLanguageQuery(query)
+  const parsed = await parseNaturalLanguageQueryDetailed(query)
 
-  // Best-effort usage log
-  try {
-    await prisma.aIUsage.create({
-      data: {
-        userId: userId ?? undefined,
-        feature: 'nl-search',
-        model: chatModel(),
-      },
-    })
-  } catch (err) {
-    console.error('ai usage log failed', err)
+  // Best-effort usage log: only when a generation call actually succeeded.
+  if (parsed.calledProvider) {
+    try {
+      await prisma.aIUsage.create({
+        data: {
+          userId: userId ?? undefined,
+          feature: 'nl-search',
+          model: chatModelName(),
+        },
+      })
+    } catch (err) {
+      console.error('ai usage log failed', err)
+    }
   }
 
-  void embeddingModel
-  return { ok: true as const, filters }
+  return { ok: true as const, filters: parsed.filters, interpreted: parsed.interpreted }
 }

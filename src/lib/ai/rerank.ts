@@ -1,4 +1,4 @@
-import { chatComplete } from './gateway'
+import { chatComplete, chatModelName } from './chat-provider'
 import { prisma } from '@/db'
 
 const cache = new Map<string, { value: string[]; expires: number }>()
@@ -41,7 +41,7 @@ export async function rerankEventIds(userId: string, candidateIds: string[]): Pr
     cache.set(key, { value: filtered, expires: now + TTL })
     // best-effort usage log
     try {
-      await prisma.aIUsage.create({ data: { userId, feature: 'recommendation-rerank', model: process.env.OPENROUTER_CHAT_MODEL ?? 'openrouter/free' } })
+      await prisma.aIUsage.create({ data: { userId, feature: 'recommendation-rerank', model: chatModelName() } })
     } catch {}
     return filtered
   } catch {

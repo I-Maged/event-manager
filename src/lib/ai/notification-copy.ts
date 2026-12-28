@@ -1,4 +1,4 @@
-import { chatComplete } from '@/lib/ai/gateway';
+import { chatComplete } from '@/lib/ai/chat-provider';
 
 export type NotificationKind =
   | 'PROMOTION'

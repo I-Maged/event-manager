@@ -136,7 +136,8 @@ exports.Prisma.EventScalarFieldEnum = {
   organizerName: 'organizerName',
   inviteToken: 'inviteToken',
   embeddedAt: 'embeddedAt',
-  embeddingModel: 'embeddingModel'
+  embeddingModel: 'embeddingModel',
+  embeddingDimensions: 'embeddingDimensions'
 };
 
 exports.Prisma.RSVPScalarFieldEnum = {
@@ -160,7 +161,9 @@ exports.Prisma.CommentScalarFieldEnum = {
   authorName: 'authorName',
   body: 'body',
   createdAt: 'createdAt',
-  embeddedAt: 'embeddedAt'
+  embeddedAt: 'embeddedAt',
+  embeddingModel: 'embeddingModel',
+  embeddingDimensions: 'embeddingDimensions'
 };
 
 exports.Prisma.NotificationScalarFieldEnum = {
@@ -183,6 +186,8 @@ exports.Prisma.RateLimitScalarFieldEnum = {
 exports.Prisma.UserTasteScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
+  embeddingModel: 'embeddingModel',
+  embeddingDimensions: 'embeddingDimensions',
   eventCount: 'eventCount',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

@@ -8,6 +8,7 @@ const DOMAIN_TABLES = [
   '"RSVP"',
   '"Event"',
   '"RateLimit"',
+  '"UserTaste"',
 ];
 
 /**

@@ -27,6 +27,9 @@ export function NaturalLanguageSearch() {
       if (f.sort) params.set('sort', f.sort)
       if (f.organizerName) params.set('organizer', f.organizerName)
       params.set('nl', '1')
+      // Display-only: a fallback parse still runs semantic search, but must
+      // not be presented as an AI interpretation.
+      if (!res.interpreted) params.set('nlFallback', '1')
       router.push(`/events?${params.toString()}`)
     })
   }

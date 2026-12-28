@@ -1,5 +1,5 @@
 import { prisma } from '@/db'
-import { embedText } from './gateway'
+import { embedText } from './embeddings-provider'
 import { addDaysInZone } from '@/lib/time'
 import type { EventListParams } from '@/lib/discovery'
 import type { Event } from '@/generated/prisma'
@@ -36,7 +36,8 @@ export async function semanticEventSearch(params: EventListParams, page = 1, pag
   let semanticUnavailable = false
   if (params.q.trim()) {
     try {
-      const vec = await embedText(params.q)
+      const { embedding: vec, model } = await embedText(params.q)
+      const dimensions = vec.length
       const upperFragment = upper ? Prisma.sql`AND e."date" < ${upper}` : Prisma.sql``
       const categoryFragment = params.category
         ? Prisma.sql`AND e."category" = ${params.category}::"EventCategory"`
@@ -50,6 +51,8 @@ export async function semanticEventSearch(params: EventListParams, page = 1, pag
         WHERE e."isPublic" = true
           AND e."date" >= ${now}
           AND e."embedding" IS NOT NULL
+          AND e."embeddingModel" = ${model}
+          AND e."embeddingDimensions" = ${dimensions}
           ${upperFragment}
           ${categoryFragment}
           ${organizerFragment}

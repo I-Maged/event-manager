@@ -1,14 +1,16 @@
 import { prisma } from '@/db'
 
 export async function semanticCommentSearch(eventId: string, query: string, limit = 10) {
-  // ensure query embedding on the fly
-  const { embedText } = await import('./gateway')
-  const vec = await embedText(query)
+  const { embedText } = await import('./embeddings-provider')
+  const { embedding: vec, model } = await embedText(query)
+  const dimensions = vec.length
   const rows = await prisma.$queryRaw<{ id: string }[]>`
     SELECT c."id"
     FROM "Comment" c
     WHERE c."eventId" = ${eventId}
       AND c."embedding" IS NOT NULL
+      AND c."embeddingModel" = ${model}
+      AND c."embeddingDimensions" = ${dimensions}
     ORDER BY c."embedding" <=> ${JSON.stringify(vec)}::vector
     LIMIT ${limit}
   `
