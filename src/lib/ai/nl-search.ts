@@ -1,7 +1,13 @@
-import { chatComplete } from './gateway'
+import { chatComplete } from './chat-provider'
 import { sanitizeFilters, ParsedFilters } from './types'
 
-const cache = new Map<string, { value: ParsedFilters; expires: number }>()
+type ParseOutcome = {
+  filters: ParsedFilters
+  interpreted: boolean
+  calledProvider: boolean
+}
+
+const cache = new Map<string, ParseOutcome & { expires: number }>()
 const TTL = 10 * 60 * 1000
 
 const SYSTEM = `You convert a natural-language event search query into structured filters.
@@ -13,15 +19,30 @@ Return ONLY a JSON object with keys: search, category, timeWindow, sort, organiz
 - organizerName: string or null
 Do not include any other keys or prose.`
 
-export async function parseNaturalLanguageQuery(query: string): Promise<ParsedFilters> {
+export async function parseNaturalLanguageQueryDetailed(
+  query: string,
+): Promise<{ filters: ParsedFilters; interpreted: boolean; calledProvider: boolean }> {
   const trimmed = query.trim().slice(0, 500)
-  if (!trimmed) return sanitizeFilters({})
+  if (!trimmed) {
+    return { filters: sanitizeFilters({}), interpreted: false, calledProvider: false }
+  }
   const now = Date.now()
   const cached = cache.get(trimmed)
-  if (cached && cached.expires > now) return cached.value
-  let result: ParsedFilters
+  if (cached && cached.expires > now) {
+    return {
+      filters: cached.filters,
+      interpreted: cached.interpreted,
+      calledProvider: cached.calledProvider,
+    }
+  }
+  let result: Omit<ParseOutcome, 'expires'> = {
+    filters: sanitizeFilters({}),
+    interpreted: false,
+    calledProvider: false,
+  }
+  let raw: string | null = null
   try {
-    const raw = await chatComplete(
+    raw = await chatComplete(
       [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: trimmed },
@@ -35,10 +56,23 @@ export async function parseNaturalLanguageQuery(query: string): Promise<ParsedFi
       const m = raw.match(/\{[\s\S]*\}/)
       parsed = m ? JSON.parse(m[0]) : {}
     }
-    result = sanitizeFilters(parsed)
+    result = {
+      filters: sanitizeFilters(parsed),
+      interpreted: true,
+      calledProvider: true,
+    }
   } catch {
-    result = sanitizeFilters({ search: trimmed })
+    result = {
+      filters: sanitizeFilters({ search: trimmed }),
+      interpreted: false,
+      calledProvider: raw !== null,
+    }
   }
-  cache.set(trimmed, { value: result, expires: Date.now() + TTL })
+  cache.set(trimmed, { ...result, expires: Date.now() + TTL })
   return result
+}
+
+export async function parseNaturalLanguageQuery(query: string): Promise<ParsedFilters> {
+  const { filters } = await parseNaturalLanguageQueryDetailed(query)
+  return filters
 }

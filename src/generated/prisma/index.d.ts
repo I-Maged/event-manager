@@ -1658,10 +1658,12 @@ export namespace Prisma {
 
   export type EventAvgAggregateOutputType = {
     maxAttendees: number | null
+    embeddingDimensions: number | null
   }
 
   export type EventSumAggregateOutputType = {
     maxAttendees: number | null
+    embeddingDimensions: number | null
   }
 
   export type EventMinAggregateOutputType = {
@@ -1681,6 +1683,7 @@ export namespace Prisma {
     inviteToken: string | null
     embeddedAt: Date | null
     embeddingModel: string | null
+    embeddingDimensions: number | null
   }
 
   export type EventMaxAggregateOutputType = {
@@ -1700,6 +1703,7 @@ export namespace Prisma {
     inviteToken: string | null
     embeddedAt: Date | null
     embeddingModel: string | null
+    embeddingDimensions: number | null
   }
 
   export type EventCountAggregateOutputType = {
@@ -1719,16 +1723,19 @@ export namespace Prisma {
     inviteToken: number
     embeddedAt: number
     embeddingModel: number
+    embeddingDimensions: number
     _all: number
   }
 
 
   export type EventAvgAggregateInputType = {
     maxAttendees?: true
+    embeddingDimensions?: true
   }
 
   export type EventSumAggregateInputType = {
     maxAttendees?: true
+    embeddingDimensions?: true
   }
 
   export type EventMinAggregateInputType = {
@@ -1748,6 +1755,7 @@ export namespace Prisma {
     inviteToken?: true
     embeddedAt?: true
     embeddingModel?: true
+    embeddingDimensions?: true
   }
 
   export type EventMaxAggregateInputType = {
@@ -1767,6 +1775,7 @@ export namespace Prisma {
     inviteToken?: true
     embeddedAt?: true
     embeddingModel?: true
+    embeddingDimensions?: true
   }
 
   export type EventCountAggregateInputType = {
@@ -1786,6 +1795,7 @@ export namespace Prisma {
     inviteToken?: true
     embeddedAt?: true
     embeddingModel?: true
+    embeddingDimensions?: true
     _all?: true
   }
 
@@ -1892,6 +1902,7 @@ export namespace Prisma {
     inviteToken: string | null
     embeddedAt: Date | null
     embeddingModel: string | null
+    embeddingDimensions: number | null
     _count: EventCountAggregateOutputType | null
     _avg: EventAvgAggregateOutputType | null
     _sum: EventSumAggregateOutputType | null
@@ -1930,6 +1941,7 @@ export namespace Prisma {
     inviteToken?: boolean
     embeddedAt?: boolean
     embeddingModel?: boolean
+    embeddingDimensions?: boolean
     rsvps?: boolean | Event$rsvpsArgs<ExtArgs>
     comments?: boolean | Event$commentsArgs<ExtArgs>
     notifications?: boolean | Event$notificationsArgs<ExtArgs>
@@ -1954,6 +1966,7 @@ export namespace Prisma {
     inviteToken?: boolean
     embeddedAt?: boolean
     embeddingModel?: boolean
+    embeddingDimensions?: boolean
   }, ExtArgs["result"]["event"]>
 
   export type EventSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
@@ -1973,6 +1986,7 @@ export namespace Prisma {
     inviteToken?: boolean
     embeddedAt?: boolean
     embeddingModel?: boolean
+    embeddingDimensions?: boolean
   }, ExtArgs["result"]["event"]>
 
   export type EventSelectScalar = {
@@ -1992,9 +2006,10 @@ export namespace Prisma {
     inviteToken?: boolean
     embeddedAt?: boolean
     embeddingModel?: boolean
+    embeddingDimensions?: boolean
   }
 
-  export type EventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "description" | "date" | "timeZone" | "location" | "maxAttendees" | "isPublic" | "category" | "createdAt" | "updatedAt" | "userId" | "organizerName" | "inviteToken" | "embeddedAt" | "embeddingModel", ExtArgs["result"]["event"]>
+  export type EventOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "title" | "description" | "date" | "timeZone" | "location" | "maxAttendees" | "isPublic" | "category" | "createdAt" | "updatedAt" | "userId" | "organizerName" | "inviteToken" | "embeddedAt" | "embeddingModel" | "embeddingDimensions", ExtArgs["result"]["event"]>
   export type EventInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     rsvps?: boolean | Event$rsvpsArgs<ExtArgs>
     comments?: boolean | Event$commentsArgs<ExtArgs>
@@ -2030,6 +2045,7 @@ export namespace Prisma {
       inviteToken: string | null
       embeddedAt: Date | null
       embeddingModel: string | null
+      embeddingDimensions: number | null
     }, ExtArgs["result"]["event"]>
     composites: {}
   }
@@ -2473,6 +2489,7 @@ export namespace Prisma {
     readonly inviteToken: FieldRef<"Event", 'String'>
     readonly embeddedAt: FieldRef<"Event", 'DateTime'>
     readonly embeddingModel: FieldRef<"Event", 'String'>
+    readonly embeddingDimensions: FieldRef<"Event", 'Int'>
   }
     
 
@@ -4130,8 +4147,18 @@ export namespace Prisma {
 
   export type AggregateComment = {
     _count: CommentCountAggregateOutputType | null
+    _avg: CommentAvgAggregateOutputType | null
+    _sum: CommentSumAggregateOutputType | null
     _min: CommentMinAggregateOutputType | null
     _max: CommentMaxAggregateOutputType | null
+  }
+
+  export type CommentAvgAggregateOutputType = {
+    embeddingDimensions: number | null
+  }
+
+  export type CommentSumAggregateOutputType = {
+    embeddingDimensions: number | null
   }
 
   export type CommentMinAggregateOutputType = {
@@ -4142,6 +4169,8 @@ export namespace Prisma {
     body: string | null
     createdAt: Date | null
     embeddedAt: Date | null
+    embeddingModel: string | null
+    embeddingDimensions: number | null
   }
 
   export type CommentMaxAggregateOutputType = {
@@ -4152,6 +4181,8 @@ export namespace Prisma {
     body: string | null
     createdAt: Date | null
     embeddedAt: Date | null
+    embeddingModel: string | null
+    embeddingDimensions: number | null
   }
 
   export type CommentCountAggregateOutputType = {
@@ -4162,9 +4193,19 @@ export namespace Prisma {
     body: number
     createdAt: number
     embeddedAt: number
+    embeddingModel: number
+    embeddingDimensions: number
     _all: number
   }
 
+
+  export type CommentAvgAggregateInputType = {
+    embeddingDimensions?: true
+  }
+
+  export type CommentSumAggregateInputType = {
+    embeddingDimensions?: true
+  }
 
   export type CommentMinAggregateInputType = {
     id?: true
@@ -4174,6 +4215,8 @@ export namespace Prisma {
     body?: true
     createdAt?: true
     embeddedAt?: true
+    embeddingModel?: true
+    embeddingDimensions?: true
   }
 
   export type CommentMaxAggregateInputType = {
@@ -4184,6 +4227,8 @@ export namespace Prisma {
     body?: true
     createdAt?: true
     embeddedAt?: true
+    embeddingModel?: true
+    embeddingDimensions?: true
   }
 
   export type CommentCountAggregateInputType = {
@@ -4194,6 +4239,8 @@ export namespace Prisma {
     body?: true
     createdAt?: true
     embeddedAt?: true
+    embeddingModel?: true
+    embeddingDimensions?: true
     _all?: true
   }
 
@@ -4235,6 +4282,18 @@ export namespace Prisma {
     /**
      * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
      * 
+     * Select which fields to average
+    **/
+    _avg?: CommentAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: CommentSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
      * Select which fields to find the minimum value
     **/
     _min?: CommentMinAggregateInputType
@@ -4265,6 +4324,8 @@ export namespace Prisma {
     take?: number
     skip?: number
     _count?: CommentCountAggregateInputType | true
+    _avg?: CommentAvgAggregateInputType
+    _sum?: CommentSumAggregateInputType
     _min?: CommentMinAggregateInputType
     _max?: CommentMaxAggregateInputType
   }
@@ -4277,7 +4338,11 @@ export namespace Prisma {
     body: string
     createdAt: Date
     embeddedAt: Date | null
+    embeddingModel: string | null
+    embeddingDimensions: number | null
     _count: CommentCountAggregateOutputType | null
+    _avg: CommentAvgAggregateOutputType | null
+    _sum: CommentSumAggregateOutputType | null
     _min: CommentMinAggregateOutputType | null
     _max: CommentMaxAggregateOutputType | null
   }
@@ -4304,6 +4369,8 @@ export namespace Prisma {
     body?: boolean
     createdAt?: boolean
     embeddedAt?: boolean
+    embeddingModel?: boolean
+    embeddingDimensions?: boolean
     event?: boolean | EventDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["comment"]>
 
@@ -4315,6 +4382,8 @@ export namespace Prisma {
     body?: boolean
     createdAt?: boolean
     embeddedAt?: boolean
+    embeddingModel?: boolean
+    embeddingDimensions?: boolean
     event?: boolean | EventDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["comment"]>
 
@@ -4326,6 +4395,8 @@ export namespace Prisma {
     body?: boolean
     createdAt?: boolean
     embeddedAt?: boolean
+    embeddingModel?: boolean
+    embeddingDimensions?: boolean
     event?: boolean | EventDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["comment"]>
 
@@ -4337,9 +4408,11 @@ export namespace Prisma {
     body?: boolean
     createdAt?: boolean
     embeddedAt?: boolean
+    embeddingModel?: boolean
+    embeddingDimensions?: boolean
   }
 
-  export type CommentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "eventId" | "userId" | "authorName" | "body" | "createdAt" | "embeddedAt", ExtArgs["result"]["comment"]>
+  export type CommentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "eventId" | "userId" | "authorName" | "body" | "createdAt" | "embeddedAt" | "embeddingModel" | "embeddingDimensions", ExtArgs["result"]["comment"]>
   export type CommentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     event?: boolean | EventDefaultArgs<ExtArgs>
   }
@@ -4363,6 +4436,8 @@ export namespace Prisma {
       body: string
       createdAt: Date
       embeddedAt: Date | null
+      embeddingModel: string | null
+      embeddingDimensions: number | null
     }, ExtArgs["result"]["comment"]>
     composites: {}
   }
@@ -4794,6 +4869,8 @@ export namespace Prisma {
     readonly body: FieldRef<"Comment", 'String'>
     readonly createdAt: FieldRef<"Comment", 'DateTime'>
     readonly embeddedAt: FieldRef<"Comment", 'DateTime'>
+    readonly embeddingModel: FieldRef<"Comment", 'String'>
+    readonly embeddingDimensions: FieldRef<"Comment", 'Int'>
   }
     
 
@@ -7355,16 +7432,20 @@ export namespace Prisma {
   }
 
   export type UserTasteAvgAggregateOutputType = {
+    embeddingDimensions: number | null
     eventCount: number | null
   }
 
   export type UserTasteSumAggregateOutputType = {
+    embeddingDimensions: number | null
     eventCount: number | null
   }
 
   export type UserTasteMinAggregateOutputType = {
     id: string | null
     userId: string | null
+    embeddingModel: string | null
+    embeddingDimensions: number | null
     eventCount: number | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -7373,6 +7454,8 @@ export namespace Prisma {
   export type UserTasteMaxAggregateOutputType = {
     id: string | null
     userId: string | null
+    embeddingModel: string | null
+    embeddingDimensions: number | null
     eventCount: number | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -7381,6 +7464,8 @@ export namespace Prisma {
   export type UserTasteCountAggregateOutputType = {
     id: number
     userId: number
+    embeddingModel: number
+    embeddingDimensions: number
     eventCount: number
     createdAt: number
     updatedAt: number
@@ -7389,16 +7474,20 @@ export namespace Prisma {
 
 
   export type UserTasteAvgAggregateInputType = {
+    embeddingDimensions?: true
     eventCount?: true
   }
 
   export type UserTasteSumAggregateInputType = {
+    embeddingDimensions?: true
     eventCount?: true
   }
 
   export type UserTasteMinAggregateInputType = {
     id?: true
     userId?: true
+    embeddingModel?: true
+    embeddingDimensions?: true
     eventCount?: true
     createdAt?: true
     updatedAt?: true
@@ -7407,6 +7496,8 @@ export namespace Prisma {
   export type UserTasteMaxAggregateInputType = {
     id?: true
     userId?: true
+    embeddingModel?: true
+    embeddingDimensions?: true
     eventCount?: true
     createdAt?: true
     updatedAt?: true
@@ -7415,6 +7506,8 @@ export namespace Prisma {
   export type UserTasteCountAggregateInputType = {
     id?: true
     userId?: true
+    embeddingModel?: true
+    embeddingDimensions?: true
     eventCount?: true
     createdAt?: true
     updatedAt?: true
@@ -7510,6 +7603,8 @@ export namespace Prisma {
   export type UserTasteGroupByOutputType = {
     id: string
     userId: string
+    embeddingModel: string | null
+    embeddingDimensions: number | null
     eventCount: number
     createdAt: Date
     updatedAt: Date
@@ -7537,6 +7632,8 @@ export namespace Prisma {
   export type UserTasteSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     userId?: boolean
+    embeddingModel?: boolean
+    embeddingDimensions?: boolean
     eventCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -7545,6 +7642,8 @@ export namespace Prisma {
   export type UserTasteSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     userId?: boolean
+    embeddingModel?: boolean
+    embeddingDimensions?: boolean
     eventCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -7553,6 +7652,8 @@ export namespace Prisma {
   export type UserTasteSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
     id?: boolean
     userId?: boolean
+    embeddingModel?: boolean
+    embeddingDimensions?: boolean
     eventCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -7561,12 +7662,14 @@ export namespace Prisma {
   export type UserTasteSelectScalar = {
     id?: boolean
     userId?: boolean
+    embeddingModel?: boolean
+    embeddingDimensions?: boolean
     eventCount?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type UserTasteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "eventCount" | "createdAt" | "updatedAt", ExtArgs["result"]["userTaste"]>
+  export type UserTasteOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "userId" | "embeddingModel" | "embeddingDimensions" | "eventCount" | "createdAt" | "updatedAt", ExtArgs["result"]["userTaste"]>
 
   export type $UserTastePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "UserTaste"
@@ -7574,6 +7677,8 @@ export namespace Prisma {
     scalars: $Extensions.GetPayloadResult<{
       id: string
       userId: string
+      embeddingModel: string | null
+      embeddingDimensions: number | null
       eventCount: number
       createdAt: Date
       updatedAt: Date
@@ -8002,6 +8107,8 @@ export namespace Prisma {
   interface UserTasteFieldRefs {
     readonly id: FieldRef<"UserTaste", 'String'>
     readonly userId: FieldRef<"UserTaste", 'String'>
+    readonly embeddingModel: FieldRef<"UserTaste", 'String'>
+    readonly embeddingDimensions: FieldRef<"UserTaste", 'Int'>
     readonly eventCount: FieldRef<"UserTaste", 'Int'>
     readonly createdAt: FieldRef<"UserTaste", 'DateTime'>
     readonly updatedAt: FieldRef<"UserTaste", 'DateTime'>
@@ -10609,7 +10716,8 @@ export namespace Prisma {
     organizerName: 'organizerName',
     inviteToken: 'inviteToken',
     embeddedAt: 'embeddedAt',
-    embeddingModel: 'embeddingModel'
+    embeddingModel: 'embeddingModel',
+    embeddingDimensions: 'embeddingDimensions'
   };
 
   export type EventScalarFieldEnum = (typeof EventScalarFieldEnum)[keyof typeof EventScalarFieldEnum]
@@ -10639,7 +10747,9 @@ export namespace Prisma {
     authorName: 'authorName',
     body: 'body',
     createdAt: 'createdAt',
-    embeddedAt: 'embeddedAt'
+    embeddedAt: 'embeddedAt',
+    embeddingModel: 'embeddingModel',
+    embeddingDimensions: 'embeddingDimensions'
   };
 
   export type CommentScalarFieldEnum = (typeof CommentScalarFieldEnum)[keyof typeof CommentScalarFieldEnum]
@@ -10671,6 +10781,8 @@ export namespace Prisma {
   export const UserTasteScalarFieldEnum: {
     id: 'id',
     userId: 'userId',
+    embeddingModel: 'embeddingModel',
+    embeddingDimensions: 'embeddingDimensions',
     eventCount: 'eventCount',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -10903,6 +11015,7 @@ export namespace Prisma {
     inviteToken?: StringNullableFilter<"Event"> | string | null
     embeddedAt?: DateTimeNullableFilter<"Event"> | Date | string | null
     embeddingModel?: StringNullableFilter<"Event"> | string | null
+    embeddingDimensions?: IntNullableFilter<"Event"> | number | null
     rsvps?: RSVPListRelationFilter
     comments?: CommentListRelationFilter
     notifications?: NotificationListRelationFilter
@@ -10926,6 +11039,7 @@ export namespace Prisma {
     inviteToken?: SortOrderInput | SortOrder
     embeddedAt?: SortOrderInput | SortOrder
     embeddingModel?: SortOrderInput | SortOrder
+    embeddingDimensions?: SortOrderInput | SortOrder
     rsvps?: RSVPOrderByRelationAggregateInput
     comments?: CommentOrderByRelationAggregateInput
     notifications?: NotificationOrderByRelationAggregateInput
@@ -10952,6 +11066,7 @@ export namespace Prisma {
     organizerName?: StringNullableFilter<"Event"> | string | null
     embeddedAt?: DateTimeNullableFilter<"Event"> | Date | string | null
     embeddingModel?: StringNullableFilter<"Event"> | string | null
+    embeddingDimensions?: IntNullableFilter<"Event"> | number | null
     rsvps?: RSVPListRelationFilter
     comments?: CommentListRelationFilter
     notifications?: NotificationListRelationFilter
@@ -10975,6 +11090,7 @@ export namespace Prisma {
     inviteToken?: SortOrderInput | SortOrder
     embeddedAt?: SortOrderInput | SortOrder
     embeddingModel?: SortOrderInput | SortOrder
+    embeddingDimensions?: SortOrderInput | SortOrder
     _count?: EventCountOrderByAggregateInput
     _avg?: EventAvgOrderByAggregateInput
     _max?: EventMaxOrderByAggregateInput
@@ -11002,6 +11118,7 @@ export namespace Prisma {
     inviteToken?: StringNullableWithAggregatesFilter<"Event"> | string | null
     embeddedAt?: DateTimeNullableWithAggregatesFilter<"Event"> | Date | string | null
     embeddingModel?: StringNullableWithAggregatesFilter<"Event"> | string | null
+    embeddingDimensions?: IntNullableWithAggregatesFilter<"Event"> | number | null
   }
 
   export type RSVPWhereInput = {
@@ -11101,6 +11218,8 @@ export namespace Prisma {
     body?: StringFilter<"Comment"> | string
     createdAt?: DateTimeFilter<"Comment"> | Date | string
     embeddedAt?: DateTimeNullableFilter<"Comment"> | Date | string | null
+    embeddingModel?: StringNullableFilter<"Comment"> | string | null
+    embeddingDimensions?: IntNullableFilter<"Comment"> | number | null
     event?: XOR<EventScalarRelationFilter, EventWhereInput>
   }
 
@@ -11112,6 +11231,8 @@ export namespace Prisma {
     body?: SortOrder
     createdAt?: SortOrder
     embeddedAt?: SortOrderInput | SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddingDimensions?: SortOrderInput | SortOrder
     event?: EventOrderByWithRelationInput
   }
 
@@ -11126,6 +11247,8 @@ export namespace Prisma {
     body?: StringFilter<"Comment"> | string
     createdAt?: DateTimeFilter<"Comment"> | Date | string
     embeddedAt?: DateTimeNullableFilter<"Comment"> | Date | string | null
+    embeddingModel?: StringNullableFilter<"Comment"> | string | null
+    embeddingDimensions?: IntNullableFilter<"Comment"> | number | null
     event?: XOR<EventScalarRelationFilter, EventWhereInput>
   }, "id">
 
@@ -11137,9 +11260,13 @@ export namespace Prisma {
     body?: SortOrder
     createdAt?: SortOrder
     embeddedAt?: SortOrderInput | SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddingDimensions?: SortOrderInput | SortOrder
     _count?: CommentCountOrderByAggregateInput
+    _avg?: CommentAvgOrderByAggregateInput
     _max?: CommentMaxOrderByAggregateInput
     _min?: CommentMinOrderByAggregateInput
+    _sum?: CommentSumOrderByAggregateInput
   }
 
   export type CommentScalarWhereWithAggregatesInput = {
@@ -11153,6 +11280,8 @@ export namespace Prisma {
     body?: StringWithAggregatesFilter<"Comment"> | string
     createdAt?: DateTimeWithAggregatesFilter<"Comment"> | Date | string
     embeddedAt?: DateTimeNullableWithAggregatesFilter<"Comment"> | Date | string | null
+    embeddingModel?: StringNullableWithAggregatesFilter<"Comment"> | string | null
+    embeddingDimensions?: IntNullableWithAggregatesFilter<"Comment"> | number | null
   }
 
   export type NotificationWhereInput = {
@@ -11275,6 +11404,8 @@ export namespace Prisma {
     NOT?: UserTasteWhereInput | UserTasteWhereInput[]
     id?: StringFilter<"UserTaste"> | string
     userId?: StringFilter<"UserTaste"> | string
+    embeddingModel?: StringNullableFilter<"UserTaste"> | string | null
+    embeddingDimensions?: IntNullableFilter<"UserTaste"> | number | null
     eventCount?: IntFilter<"UserTaste"> | number
     createdAt?: DateTimeFilter<"UserTaste"> | Date | string
     updatedAt?: DateTimeFilter<"UserTaste"> | Date | string
@@ -11283,6 +11414,8 @@ export namespace Prisma {
   export type UserTasteOrderByWithRelationInput = {
     id?: SortOrder
     userId?: SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddingDimensions?: SortOrderInput | SortOrder
     eventCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -11294,6 +11427,8 @@ export namespace Prisma {
     AND?: UserTasteWhereInput | UserTasteWhereInput[]
     OR?: UserTasteWhereInput[]
     NOT?: UserTasteWhereInput | UserTasteWhereInput[]
+    embeddingModel?: StringNullableFilter<"UserTaste"> | string | null
+    embeddingDimensions?: IntNullableFilter<"UserTaste"> | number | null
     eventCount?: IntFilter<"UserTaste"> | number
     createdAt?: DateTimeFilter<"UserTaste"> | Date | string
     updatedAt?: DateTimeFilter<"UserTaste"> | Date | string
@@ -11302,6 +11437,8 @@ export namespace Prisma {
   export type UserTasteOrderByWithAggregationInput = {
     id?: SortOrder
     userId?: SortOrder
+    embeddingModel?: SortOrderInput | SortOrder
+    embeddingDimensions?: SortOrderInput | SortOrder
     eventCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -11318,6 +11455,8 @@ export namespace Prisma {
     NOT?: UserTasteScalarWhereWithAggregatesInput | UserTasteScalarWhereWithAggregatesInput[]
     id?: StringWithAggregatesFilter<"UserTaste"> | string
     userId?: StringWithAggregatesFilter<"UserTaste"> | string
+    embeddingModel?: StringNullableWithAggregatesFilter<"UserTaste"> | string | null
+    embeddingDimensions?: IntNullableWithAggregatesFilter<"UserTaste"> | number | null
     eventCount?: IntWithAggregatesFilter<"UserTaste"> | number
     createdAt?: DateTimeWithAggregatesFilter<"UserTaste"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"UserTaste"> | Date | string
@@ -11484,6 +11623,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     rsvps?: RSVPCreateNestedManyWithoutEventInput
     comments?: CommentCreateNestedManyWithoutEventInput
     notifications?: NotificationCreateNestedManyWithoutEventInput
@@ -11507,6 +11647,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     rsvps?: RSVPUncheckedCreateNestedManyWithoutEventInput
     comments?: CommentUncheckedCreateNestedManyWithoutEventInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutEventInput
@@ -11530,6 +11671,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     rsvps?: RSVPUpdateManyWithoutEventNestedInput
     comments?: CommentUpdateManyWithoutEventNestedInput
     notifications?: NotificationUpdateManyWithoutEventNestedInput
@@ -11553,6 +11695,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     rsvps?: RSVPUncheckedUpdateManyWithoutEventNestedInput
     comments?: CommentUncheckedUpdateManyWithoutEventNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutEventNestedInput
@@ -11576,6 +11719,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
   }
 
   export type EventUpdateManyMutationInput = {
@@ -11595,6 +11739,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type EventUncheckedUpdateManyInput = {
@@ -11614,6 +11759,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type RSVPCreateInput = {
@@ -11720,6 +11866,8 @@ export namespace Prisma {
     body: string
     createdAt?: Date | string
     embeddedAt?: Date | string | null
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
     event: EventCreateNestedOneWithoutCommentsInput
   }
 
@@ -11731,6 +11879,8 @@ export namespace Prisma {
     body: string
     createdAt?: Date | string
     embeddedAt?: Date | string | null
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
   }
 
   export type CommentUpdateInput = {
@@ -11740,6 +11890,8 @@ export namespace Prisma {
     body?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     event?: EventUpdateOneRequiredWithoutCommentsNestedInput
   }
 
@@ -11751,6 +11903,8 @@ export namespace Prisma {
     body?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type CommentCreateManyInput = {
@@ -11761,6 +11915,8 @@ export namespace Prisma {
     body: string
     createdAt?: Date | string
     embeddedAt?: Date | string | null
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
   }
 
   export type CommentUpdateManyMutationInput = {
@@ -11770,6 +11926,8 @@ export namespace Prisma {
     body?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type CommentUncheckedUpdateManyInput = {
@@ -11780,6 +11938,8 @@ export namespace Prisma {
     body?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type NotificationCreateInput = {
@@ -11903,6 +12063,8 @@ export namespace Prisma {
   export type UserTasteCreateInput = {
     id?: string
     userId: string
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
     eventCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -11911,6 +12073,8 @@ export namespace Prisma {
   export type UserTasteUncheckedCreateInput = {
     id?: string
     userId: string
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
     eventCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -11919,6 +12083,8 @@ export namespace Prisma {
   export type UserTasteUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     eventCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -11927,6 +12093,8 @@ export namespace Prisma {
   export type UserTasteUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     eventCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -11935,6 +12103,8 @@ export namespace Prisma {
   export type UserTasteCreateManyInput = {
     id?: string
     userId: string
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
     eventCount?: number
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -11943,6 +12113,8 @@ export namespace Prisma {
   export type UserTasteUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     eventCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -11951,6 +12123,8 @@ export namespace Prisma {
   export type UserTasteUncheckedUpdateManyInput = {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     eventCount?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -12253,10 +12427,12 @@ export namespace Prisma {
     inviteToken?: SortOrder
     embeddedAt?: SortOrder
     embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
   }
 
   export type EventAvgOrderByAggregateInput = {
     maxAttendees?: SortOrder
+    embeddingDimensions?: SortOrder
   }
 
   export type EventMaxOrderByAggregateInput = {
@@ -12276,6 +12452,7 @@ export namespace Prisma {
     inviteToken?: SortOrder
     embeddedAt?: SortOrder
     embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
   }
 
   export type EventMinOrderByAggregateInput = {
@@ -12295,10 +12472,12 @@ export namespace Prisma {
     inviteToken?: SortOrder
     embeddedAt?: SortOrder
     embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
   }
 
   export type EventSumOrderByAggregateInput = {
     maxAttendees?: SortOrder
+    embeddingDimensions?: SortOrder
   }
 
   export type StringWithAggregatesFilter<$PrismaModel = never> = {
@@ -12476,6 +12655,12 @@ export namespace Prisma {
     body?: SortOrder
     createdAt?: SortOrder
     embeddedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
+  }
+
+  export type CommentAvgOrderByAggregateInput = {
+    embeddingDimensions?: SortOrder
   }
 
   export type CommentMaxOrderByAggregateInput = {
@@ -12486,6 +12671,8 @@ export namespace Prisma {
     body?: SortOrder
     createdAt?: SortOrder
     embeddedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
   }
 
   export type CommentMinOrderByAggregateInput = {
@@ -12496,6 +12683,12 @@ export namespace Prisma {
     body?: SortOrder
     createdAt?: SortOrder
     embeddedAt?: SortOrder
+    embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
+  }
+
+  export type CommentSumOrderByAggregateInput = {
+    embeddingDimensions?: SortOrder
   }
 
   export type EnumNotificationTypeFilter<$PrismaModel = never> = {
@@ -12609,18 +12802,23 @@ export namespace Prisma {
   export type UserTasteCountOrderByAggregateInput = {
     id?: SortOrder
     userId?: SortOrder
+    embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
     eventCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
   export type UserTasteAvgOrderByAggregateInput = {
+    embeddingDimensions?: SortOrder
     eventCount?: SortOrder
   }
 
   export type UserTasteMaxOrderByAggregateInput = {
     id?: SortOrder
     userId?: SortOrder
+    embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
     eventCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -12629,12 +12827,15 @@ export namespace Prisma {
   export type UserTasteMinOrderByAggregateInput = {
     id?: SortOrder
     userId?: SortOrder
+    embeddingModel?: SortOrder
+    embeddingDimensions?: SortOrder
     eventCount?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
 
   export type UserTasteSumOrderByAggregateInput = {
+    embeddingDimensions?: SortOrder
     eventCount?: SortOrder
   }
   export type JsonFilter<$PrismaModel = never> =
@@ -13428,6 +13629,8 @@ export namespace Prisma {
     body: string
     createdAt?: Date | string
     embeddedAt?: Date | string | null
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
   }
 
   export type CommentUncheckedCreateWithoutEventInput = {
@@ -13437,6 +13640,8 @@ export namespace Prisma {
     body: string
     createdAt?: Date | string
     embeddedAt?: Date | string | null
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
   }
 
   export type CommentCreateOrConnectWithoutEventInput = {
@@ -13573,6 +13778,8 @@ export namespace Prisma {
     body?: StringFilter<"Comment"> | string
     createdAt?: DateTimeFilter<"Comment"> | Date | string
     embeddedAt?: DateTimeNullableFilter<"Comment"> | Date | string | null
+    embeddingModel?: StringNullableFilter<"Comment"> | string | null
+    embeddingDimensions?: IntNullableFilter<"Comment"> | number | null
   }
 
   export type NotificationUpsertWithWhereUniqueWithoutEventInput = {
@@ -13654,6 +13861,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     comments?: CommentCreateNestedManyWithoutEventInput
     notifications?: NotificationCreateNestedManyWithoutEventInput
     copilotAudits?: CopilotAuditCreateNestedManyWithoutEventInput
@@ -13676,6 +13884,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     comments?: CommentUncheckedCreateNestedManyWithoutEventInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutEventInput
     copilotAudits?: CopilotAuditUncheckedCreateNestedManyWithoutEventInput
@@ -13714,6 +13923,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     comments?: CommentUpdateManyWithoutEventNestedInput
     notifications?: NotificationUpdateManyWithoutEventNestedInput
     copilotAudits?: CopilotAuditUpdateManyWithoutEventNestedInput
@@ -13736,6 +13946,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     comments?: CommentUncheckedUpdateManyWithoutEventNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutEventNestedInput
     copilotAudits?: CopilotAuditUncheckedUpdateManyWithoutEventNestedInput
@@ -13758,6 +13969,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     rsvps?: RSVPCreateNestedManyWithoutEventInput
     notifications?: NotificationCreateNestedManyWithoutEventInput
     copilotAudits?: CopilotAuditCreateNestedManyWithoutEventInput
@@ -13780,6 +13992,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     rsvps?: RSVPUncheckedCreateNestedManyWithoutEventInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutEventInput
     copilotAudits?: CopilotAuditUncheckedCreateNestedManyWithoutEventInput
@@ -13818,6 +14031,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     rsvps?: RSVPUpdateManyWithoutEventNestedInput
     notifications?: NotificationUpdateManyWithoutEventNestedInput
     copilotAudits?: CopilotAuditUpdateManyWithoutEventNestedInput
@@ -13840,6 +14054,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     rsvps?: RSVPUncheckedUpdateManyWithoutEventNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutEventNestedInput
     copilotAudits?: CopilotAuditUncheckedUpdateManyWithoutEventNestedInput
@@ -13862,6 +14077,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     rsvps?: RSVPCreateNestedManyWithoutEventInput
     comments?: CommentCreateNestedManyWithoutEventInput
     copilotAudits?: CopilotAuditCreateNestedManyWithoutEventInput
@@ -13884,6 +14100,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     rsvps?: RSVPUncheckedCreateNestedManyWithoutEventInput
     comments?: CommentUncheckedCreateNestedManyWithoutEventInput
     copilotAudits?: CopilotAuditUncheckedCreateNestedManyWithoutEventInput
@@ -13922,6 +14139,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     rsvps?: RSVPUpdateManyWithoutEventNestedInput
     comments?: CommentUpdateManyWithoutEventNestedInput
     copilotAudits?: CopilotAuditUpdateManyWithoutEventNestedInput
@@ -13944,6 +14162,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     rsvps?: RSVPUncheckedUpdateManyWithoutEventNestedInput
     comments?: CommentUncheckedUpdateManyWithoutEventNestedInput
     copilotAudits?: CopilotAuditUncheckedUpdateManyWithoutEventNestedInput
@@ -13966,6 +14185,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     rsvps?: RSVPCreateNestedManyWithoutEventInput
     comments?: CommentCreateNestedManyWithoutEventInput
     notifications?: NotificationCreateNestedManyWithoutEventInput
@@ -13988,6 +14208,7 @@ export namespace Prisma {
     inviteToken?: string | null
     embeddedAt?: Date | string | null
     embeddingModel?: string | null
+    embeddingDimensions?: number | null
     rsvps?: RSVPUncheckedCreateNestedManyWithoutEventInput
     comments?: CommentUncheckedCreateNestedManyWithoutEventInput
     notifications?: NotificationUncheckedCreateNestedManyWithoutEventInput
@@ -14026,6 +14247,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     rsvps?: RSVPUpdateManyWithoutEventNestedInput
     comments?: CommentUpdateManyWithoutEventNestedInput
     notifications?: NotificationUpdateManyWithoutEventNestedInput
@@ -14048,6 +14270,7 @@ export namespace Prisma {
     inviteToken?: NullableStringFieldUpdateOperationsInput | string | null
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
     rsvps?: RSVPUncheckedUpdateManyWithoutEventNestedInput
     comments?: CommentUncheckedUpdateManyWithoutEventNestedInput
     notifications?: NotificationUncheckedUpdateManyWithoutEventNestedInput
@@ -14073,6 +14296,8 @@ export namespace Prisma {
     body: string
     createdAt?: Date | string
     embeddedAt?: Date | string | null
+    embeddingModel?: string | null
+    embeddingDimensions?: number | null
   }
 
   export type NotificationCreateManyEventInput = {
@@ -14143,6 +14368,8 @@ export namespace Prisma {
     body?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type CommentUncheckedUpdateWithoutEventInput = {
@@ -14152,6 +14379,8 @@ export namespace Prisma {
     body?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type CommentUncheckedUpdateManyWithoutEventInput = {
@@ -14161,6 +14390,8 @@ export namespace Prisma {
     body?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     embeddedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    embeddingModel?: NullableStringFieldUpdateOperationsInput | string | null
+    embeddingDimensions?: NullableIntFieldUpdateOperationsInput | number | null
   }
 
   export type NotificationUpdateWithoutEventInput = {

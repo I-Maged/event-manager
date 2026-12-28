@@ -43,11 +43,13 @@ model Event {
   // /invite/[token] can resolve the event in one lookup.
   inviteToken String? @unique
 
-  // Semantic embedding of title+description+category+location (OpenRouter
-  // Nemotron). Null until generated. Untyped vector to stay model-agnostic.
-  embedding    Unsupported("vector")?
-  embeddedAt   DateTime?
-  embeddingModel String?
+  // Semantic embedding of title+description+category+location. Null until
+  // generated. Untyped vector to stay model-agnostic; model and dimensions
+  // record which embedding produced it.
+  embedding           Unsupported("vector")?
+  embeddedAt          DateTime?
+  embeddingModel      String?
+  embeddingDimensions Int?
 
   rsvps RSVP[]
   comments Comment[]
@@ -125,8 +127,10 @@ model Comment {
   createdAt DateTime @default(now())
 
   // Semantic embedding of the comment body.
-  embedding    Unsupported("vector")?
-  embeddedAt   DateTime?
+  embedding           Unsupported("vector")?
+  embeddedAt          DateTime?
+  embeddingModel      String?
+  embeddingDimensions Int?
 
   @@index([eventId, createdAt])
 }
@@ -168,11 +172,13 @@ model RateLimit {
 /// weighted average of embeddings of events the user has RSVP'd to.
 model UserTaste {
   id        String   @id @default(cuid())
-  userId    String   @unique
-  embedding Unsupported("vector")?
-  eventCount Int     @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  userId              String   @unique
+  embedding           Unsupported("vector")?
+  embeddingModel      String?
+  embeddingDimensions Int?
+  eventCount          Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 }
 
 /// Audit log for organizer copilot (description drafting) calls.

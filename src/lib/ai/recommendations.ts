@@ -5,15 +5,16 @@ import { rerankEventIds, rerankEnabled } from './rerank'
 export interface RecommendedResult {
   events: Awaited<ReturnType<typeof prisma.event.findMany>>
   total: number
+  /** Embedding model behind the personalised ranking; absent on popular fallback. */
+  model?: string
 }
 
-export async function getRecommendedEvents(opts: {
+async function getPersonalizedEvents(opts: {
   userId: string
-  page?: number
-  pageSize?: number
+  page: number
+  pageSize: number
 }): Promise<RecommendedResult> {
-  const page = opts.page ?? 1
-  const pageSize = opts.pageSize ?? 12
+  const { page, pageSize } = opts
   const taste = await getUserTaste(opts.userId)
   if (!taste) return getPopularFallback(page, pageSize)
 
@@ -24,7 +25,9 @@ export async function getRecommendedEvents(opts: {
     WHERE e."isPublic" = true
       AND e."date" >= NOW()
       AND e."embedding" IS NOT NULL
-    ORDER BY e."embedding" <=> ${JSON.stringify(taste)}::vector
+      AND e."embeddingModel" = ${taste.model}
+      AND e."embeddingDimensions" = ${taste.dimensions}
+    ORDER BY e."embedding" <=> ${JSON.stringify(taste.embedding)}::vector
     LIMIT ${limit}
   `
   const ids = rows.map((r) => r.id)
@@ -58,7 +61,22 @@ export async function getRecommendedEvents(opts: {
   const total = scored.length
   const start = (page - 1) * pageSize
   const pageEvents = scored.slice(start, start + pageSize).map((s) => s.e)
-  return { events: pageEvents, total }
+  return { events: pageEvents, total, model: taste.model }
+}
+
+export async function getRecommendedEvents(opts: {
+  userId: string
+  page?: number
+  pageSize?: number
+}): Promise<RecommendedResult> {
+  const page = opts.page ?? 1
+  const pageSize = opts.pageSize ?? 12
+  try {
+    return await getPersonalizedEvents({ userId: opts.userId, page, pageSize })
+  } catch (err) {
+    console.error('personalized recommendations failed; using popular events', err)
+    return getPopularFallback(page, pageSize)
+  }
 }
 
 export async function getPopularFallback(page: number, pageSize: number): Promise<RecommendedResult> {

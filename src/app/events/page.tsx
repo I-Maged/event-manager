@@ -17,6 +17,7 @@ import {
   PAGE_SIZE,
 } from '@/lib/events';
 import { getRecommendedEvents } from '@/lib/ai/recommendations';
+import { embeddingModelName } from '@/lib/ai/embeddings-provider';
 import { semanticEventSearch } from '@/lib/ai/semantic-events';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { prisma } from '@/db';
@@ -37,6 +38,7 @@ export default async function EventsPage({
   const params = parseEventListParams(raw)
   const view = (Array.isArray(raw.view) ? raw.view[0] : raw.view) === 'recommended' ? 'recommended' : 'browse'
   const nlFlag = (Array.isArray(raw.nl) ? raw.nl[0] : raw.nl) === '1'
+  const nlFallback = (Array.isArray(raw.nlFallback) ? raw.nlFallback[0] : raw.nlFallback) === '1'
 
   const { data: session } = await auth.getSession()
   const myId = session?.user?.id ?? null
@@ -59,9 +61,11 @@ export default async function EventsPage({
     page = params.page
     pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
     try {
-      await prisma.aIUsage.create({ data: { userId: myId!, feature: 'recommendations', model: process.env.OPENROUTER_EMBEDDING_MODEL ?? 'nvidia/nemotron-3.5-embed-1b:free' } })
+      if (r.model) {
+        await prisma.aIUsage.create({ data: { userId: myId!, feature: 'recommendations', model: embeddingModelName() } })
+      }
     } catch {}
-  } else if (nlFlag && params.q) {
+  } else if (params.q) {
     const r = await semanticEventSearch(params, params.page, PAGE_SIZE)
     events = r.events
     total = r.total
@@ -115,12 +119,12 @@ export default async function EventsPage({
         ) : null}
       </div>
 
-      {nlFlag && (
+      {nlFlag && !nlFallback && params.q && (
         <div className="card p-3 text-sm text-muted">
           Showing results interpreted from your AI search. Adjust filters as needed.
         </div>
       )}
-      {nlFlag && semanticUnavailable && (
+      {params.q && semanticUnavailable && (
         <div className="card p-3 text-sm text-amber-600">
           Semantic search is temporarily unavailable; showing text matches only.
         </div>

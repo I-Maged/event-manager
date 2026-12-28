@@ -3,6 +3,7 @@
 import { auth } from '@/lib/auth/server'
 import { prisma } from '@/db'
 import { semanticCommentSearch } from '@/lib/ai/comment-search'
+import { embeddingModelName } from '@/lib/ai/embeddings-provider'
 import { enforceRateLimit } from '@/lib/rate-limit'
 
 export async function searchComments(eventId: string, query: string) {
@@ -19,7 +20,7 @@ export async function searchComments(eventId: string, query: string) {
     // log usage
     try {
       await prisma.aIUsage.create({
-        data: { userId: userId ?? undefined, feature: 'comment-search', model: process.env.OPENROUTER_EMBEDDING_MODEL ?? 'nvidia/nemotron-3.5-embed-1b:free' },
+        data: { userId: userId ?? undefined, feature: 'comment-search', model: embeddingModelName() },
       })
     } catch {}
     return { ok: true as const, comments: comments.map((c) => ({ id: c.id, body: c.body, authorName: c.authorName, createdAt: c.createdAt })) }

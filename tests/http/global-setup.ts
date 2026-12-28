@@ -18,6 +18,11 @@ export default async function setup(): Promise<() => void> {
   const { assertTestDatabaseSafety } = await import('../support/env');
   assertTestDatabaseSafety();
 
+  // HTTP tests must never depend on real AI providers. Invalid values make
+  // every provider call fail deterministically before any network request.
+  process.env.EMBEDDING_PROVIDER = 'invalid-http-test';
+  process.env.LLM_PROVIDER = 'invalid-http-test';
+
   const { startApp, stopApp } = await import('./helpers/server');
   await startApp({ build: process.env.HTTP_TEST_SKIP_BUILD !== '1' });
 
