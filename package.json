@@ -27,6 +27,8 @@
     "verify:db": "npm run test:db",
     "test:coverage": "vitest run --project unit --project components --project db --coverage",
     "db:test:drift": "tsx scripts/migrate-drift.ts",
+    "reembed:all": "tsx scripts/reembed-all.ts",
+    "seed:demo": "tsx scripts/seed-demo-events.ts",
     "test:branch": "tsx scripts/with-test-branch.ts",
     "test:perf": "vitest run --project perf"
   },

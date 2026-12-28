@@ -11,6 +11,10 @@ export type EmbeddingProvider = 'cloudflare' | 'openrouter'
 
 export type EmbeddingResult = {
   embedding: number[]
+  /**
+   * Configured model id that produced this embedding. Stored in
+   * embeddingModel, so it must stay stable across provider aliases.
+   */
   model: string
 }
 
@@ -18,6 +22,62 @@ type CloudflareEmbeddingResponse = {
   success?: boolean
   result?: { data?: unknown }
   errors?: unknown
+}
+
+/**
+ * A failed provider call. `retryable` is true for transient failures (429,
+ * 408, 5xx, network/timeout, incomplete response) and false for permanent
+ * ones (400, 401, other 4xx, misconfiguration). `retryAfterMs` carries the
+ * provider's Retry-After hint when one was sent.
+ */
+export class EmbeddingProviderError extends Error {
+  readonly status: number | null
+  readonly retryable: boolean
+  readonly retryAfterMs: number | null
+
+  constructor(
+    message: string,
+    opts: {
+      status?: number | null
+      retryable: boolean
+      retryAfterMs?: number | null
+    },
+  ) {
+    super(message)
+    this.name = 'EmbeddingProviderError'
+    this.status = opts.status ?? null
+    this.retryable = opts.retryable
+    this.retryAfterMs = opts.retryAfterMs ?? null
+  }
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status === 408 || status === 429 || status >= 500
+}
+
+function parseRetryAfterMs(value: string | null): number | null {
+  if (!value) return null
+  const seconds = Number(value.trim())
+  if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000
+  const at = Date.parse(value)
+  if (Number.isNaN(at)) return null
+  return Math.max(0, at - Date.now())
+}
+
+async function providerFetch(
+  label: string,
+  url: string,
+  init: RequestInit,
+): Promise<Response> {
+  try {
+    return await fetchWithTimeout(url, init, TIMEOUT_MS)
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
+    throw new EmbeddingProviderError(
+      `${label} embeddings request failed: ${detail || 'network error'}`,
+      { retryable: true },
+    )
+  }
 }
 
 export function embeddingProvider(): EmbeddingProvider {
@@ -78,13 +138,19 @@ function orderOpenRouterVectors(json: unknown, expected: number): number[][] {
   const list =
     json && typeof json === 'object' ? (json as { data?: unknown }).data : null
   if (!Array.isArray(list) || list.length !== expected) {
-    throw new Error('OpenRouter embeddings returned an incomplete response.')
+    throw new EmbeddingProviderError(
+      'OpenRouter embeddings returned an incomplete response.',
+      { retryable: true },
+    )
   }
   const out: number[][] = new Array(expected)
   const seen = new Set<number>()
   for (const item of list) {
     if (!item || typeof item !== 'object') {
-      throw new Error('OpenRouter embeddings returned an incomplete response.')
+      throw new EmbeddingProviderError(
+        'OpenRouter embeddings returned an incomplete response.',
+        { retryable: true },
+      )
     }
     const { index, embedding } = item as { index?: unknown; embedding?: unknown }
     if (
@@ -95,13 +161,19 @@ function orderOpenRouterVectors(json: unknown, expected: number): number[][] {
       seen.has(index) ||
       !validVector(embedding)
     ) {
-      throw new Error('OpenRouter embeddings returned an incomplete response.')
+      throw new EmbeddingProviderError(
+        'OpenRouter embeddings returned an incomplete response.',
+        { retryable: true },
+      )
     }
     seen.add(index)
     out[index] = embedding
   }
   if (seen.size !== expected) {
-    throw new Error('OpenRouter embeddings returned an incomplete response.')
+    throw new EmbeddingProviderError(
+      'OpenRouter embeddings returned an incomplete response.',
+      { retryable: true },
+    )
   }
   return out
 }
@@ -109,21 +181,19 @@ function orderOpenRouterVectors(json: unknown, expected: number): number[][] {
 async function cloudflareEmbedTexts(inputs: string[]): Promise<EmbeddingResult[]> {
   const accountId = requireEnv('CLOUDFLARE_ACCOUNT_ID')
   const token = requireEnv('CLOUDFLARE_API_TOKEN')
+  // The Cloudflare response carries no model field. The honest identity is
+  // the model id of the endpoint actually invoked.
   const model = embeddingModelName()
   const url = `${CLOUDFLARE_BASE}/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`
 
-  const res = await fetchWithTimeout(
-    url,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ text: inputs }),
+  const res = await providerFetch('Cloudflare', url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
     },
-    TIMEOUT_MS,
-  )
+    body: JSON.stringify({ text: inputs }),
+  })
 
   const text = await res.text().catch(() => '')
   let json: CloudflareEmbeddingResponse | null = null
@@ -135,63 +205,72 @@ async function cloudflareEmbedTexts(inputs: string[]): Promise<EmbeddingResult[]
 
   const providerMessage = cloudflareErrorMessages(json?.errors)
   if (!res.ok) {
-    throw new Error(
+    throw new EmbeddingProviderError(
       `Cloudflare embeddings failed (${res.status}): ${providerMessage || text.slice(0, 300)}`,
+      {
+        status: res.status,
+        retryable: isRetryableStatus(res.status),
+        retryAfterMs: parseRetryAfterMs(res.headers.get('retry-after')),
+      },
     )
   }
   if (!json) {
-    throw new Error('Cloudflare embeddings returned an invalid JSON response.')
+    throw new EmbeddingProviderError(
+      'Cloudflare embeddings returned an invalid JSON response.',
+      { status: res.status, retryable: true },
+    )
   }
   if (json.success !== true) {
-    throw new Error(
+    throw new EmbeddingProviderError(
       `Cloudflare embeddings failed (${res.status}): ${providerMessage || 'provider reported success: false'}`,
+      { status: res.status, retryable: true },
     )
   }
   const data = json.result?.data
   if (!validVectors(data, inputs.length)) {
-    throw new Error(
+    throw new EmbeddingProviderError(
       `Cloudflare embeddings returned ${Array.isArray(data) ? data.length : 'no'} vectors for ${inputs.length} input(s).`,
+      { status: res.status, retryable: true },
     )
   }
   return data.map((embedding) => ({ embedding, model }))
 }
 
 async function openRouterEmbedTexts(inputs: string[]): Promise<EmbeddingResult[]> {
-  const model = embeddingModelName()
-  const body = JSON.stringify({ model, input: inputs })
-  const init: RequestInit = { method: 'POST', headers: openRouterHeaders(), body }
-  let lastErr: unknown
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const res = await fetchWithTimeout(
-        `${OPENROUTER_BASE}/embeddings`,
-        init,
-        TIMEOUT_MS,
-      )
-      if (!res.ok) {
-        const text = await res.text().catch(() => '')
-        if (res.status >= 500 && attempt === 0) {
-          await new Promise((r) => setTimeout(r, 1500))
-          lastErr = new Error(
-            `OpenRouter embeddings failed (${res.status}): ${text.slice(0, 300)}`,
-          )
-          continue
-        }
-        throw new Error(
-          `OpenRouter embeddings failed (${res.status}): ${text.slice(0, 300)}`,
-        )
-      }
-      const json: unknown = await res.json()
-      const out = orderOpenRouterVectors(json, inputs.length)
-      return out.map((embedding) => ({ embedding, model }))
-    } catch (err) {
-      lastErr = err
-      if (attempt === 0) await new Promise((r) => setTimeout(r, 1500))
-    }
+  const requestedModel = embeddingModelName()
+  const body = JSON.stringify({ model: requestedModel, input: inputs })
+
+  const res = await providerFetch('OpenRouter', `${OPENROUTER_BASE}/embeddings`, {
+    method: 'POST',
+    headers: openRouterHeaders(),
+    body,
+  })
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new EmbeddingProviderError(
+      `OpenRouter embeddings failed (${res.status}): ${text.slice(0, 300)}`,
+      {
+        status: res.status,
+        retryable: isRetryableStatus(res.status),
+        retryAfterMs: parseRetryAfterMs(res.headers.get('retry-after')),
+      },
+    )
   }
-  throw lastErr instanceof Error
-    ? lastErr
-    : new Error('OpenRouter embeddings failed')
+
+  let json: unknown
+  try {
+    json = await res.json()
+  } catch {
+    throw new EmbeddingProviderError(
+      'OpenRouter embeddings returned an invalid JSON response.',
+      { status: res.status, retryable: true },
+    )
+  }
+  const out = orderOpenRouterVectors(json, inputs.length)
+  // Record the configured model id, not an alias the provider may report:
+  // every search compares embeddingModel against this same configured id.
+  return out.map((embedding) => ({ embedding, model: requestedModel }))
 }
 
 export async function embedTexts(inputs: string[]): Promise<EmbeddingResult[]> {

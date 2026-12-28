@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  EmbeddingProviderError,
   embedText,
   embedTexts,
   embeddingModelName,
@@ -162,6 +163,65 @@ describe('Cloudflare embeddings provider', () => {
   });
 });
 
+describe('embedding error taxonomy', () => {
+  it('marks 429 and 5xx as retryable and keeps Retry-After', async () => {
+    clearProviderEnv();
+    vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'acct');
+    vi.stubEnv('CLOUDFLARE_API_TOKEN', 'token');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ success: false, errors: [{ message: 'slow down' }] }), {
+          status: 429,
+          headers: { 'Content-Type': 'application/json', 'Retry-After': '7' },
+        }),
+      ),
+    );
+
+    await expect(embedText('hello')).rejects.toMatchObject({
+      status: 429,
+      retryable: true,
+      retryAfterMs: 7000,
+      message: expect.stringContaining('slow down'),
+    });
+  });
+
+  it('marks 400 and 401 as permanent with the provider message', async () => {
+    for (const status of [400, 401]) {
+      clearProviderEnv();
+      vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'acct');
+      vi.stubEnv('CLOUDFLARE_API_TOKEN', 'token');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(JSON.stringify({ success: false, errors: [{ message: 'bad key' }] }), {
+            status,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        ),
+      );
+      const err = await embedText('hello').catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(EmbeddingProviderError);
+      expect(err).toMatchObject({ status, retryable: false });
+      expect((err as Error).message).toContain('bad key');
+    }
+  });
+
+  it('wraps network failures as retryable provider errors', async () => {
+    clearProviderEnv();
+    vi.stubEnv('CLOUDFLARE_ACCOUNT_ID', 'acct');
+    vi.stubEnv('CLOUDFLARE_API_TOKEN', 'token');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('fetch failed')));
+
+    await expect(embedText('hello')).rejects.toMatchObject({
+      name: 'EmbeddingProviderError',
+      status: null,
+      retryable: true,
+      message: expect.stringContaining('fetch failed'),
+    });
+  });
+});
+
 describe('OpenRouter embeddings fallback', () => {
   it('keeps the existing endpoint, body and model behaviour', async () => {
     clearProviderEnv();
@@ -211,7 +271,44 @@ describe('OpenRouter embeddings fallback', () => {
     await expect(embedTexts(['one', 'two'])).rejects.toThrow(
       /OpenRouter embeddings returned an incomplete response/,
     );
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores the configured model id even when the response names another', async () => {
+    clearProviderEnv();
+    vi.stubEnv('EMBEDDING_PROVIDER', 'openrouter');
+    vi.stubEnv('OPENROUTER_API_KEY', 'or-secret');
+    vi.stubEnv('OPENROUTER_EMBEDDING_MODEL', 'configured/embed');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          model: 'some-other-alias/embed-v2',
+          data: [{ index: 0, embedding: [1, 2] }],
+        }),
+      ),
+    );
+
+    await expect(embedTexts(['one'])).resolves.toEqual([
+      { embedding: [1, 2], model: 'configured/embed' },
+    ]);
+  });
+
+  it('does not retry inside the provider: one attempt per call', async () => {
+    clearProviderEnv();
+    vi.stubEnv('EMBEDDING_PROVIDER', 'openrouter');
+    vi.stubEnv('OPENROUTER_API_KEY', 'or-secret');
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({ error: { message: 'busy' } }, 503),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(embedTexts(['one'])).rejects.toMatchObject({
+      name: 'EmbeddingProviderError',
+      status: 503,
+      retryable: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('throws on duplicate or out-of-range indices', async () => {

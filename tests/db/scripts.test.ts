@@ -173,3 +173,55 @@ describe('backfill-time-zone script', () => {
     expect(stored?.timeZone).toBeNull();
   });
 });
+
+describe('reembed and seed write guards', () => {
+  it('reembed-all refuses without --allow-writes and changes no rows', async () => {
+    const event = await makeEvent({ title: 'Guard Target' });
+    await prisma.$executeRaw`
+      UPDATE "Event"
+      SET "embedding" = ${'[1,0]'}::vector,
+          "embeddingModel" = 'old-model',
+          "embeddingDimensions" = 2,
+          "embeddedAt" = NOW()
+      WHERE "id" = ${event.id}
+    `;
+    const eventSnapshot = () =>
+      prisma.$queryRaw<Record<string, unknown>[]>`
+        SELECT "id", "embedding"::text AS embedding, "embeddingModel",
+               "embeddingDimensions", "embeddedAt"
+        FROM "Event" ORDER BY "id"
+      `;
+    const counts = async () => ({
+      events: await prisma.event.count(),
+      comments: await prisma.comment.count(),
+      tastes: await prisma.userTaste.count(),
+    });
+
+    const eventsBefore = await eventSnapshot();
+    const countsBefore = await counts();
+
+    const run = runScript('reembed-all.ts');
+
+    expect(run.status).toBe(1);
+    expectTestTarget(run);
+    expect(run.stderr).toContain('Refusing to write');
+    expect(await eventSnapshot()).toEqual(eventsBefore);
+    expect(await counts()).toEqual(countsBefore);
+  });
+
+  it('seed-demo-events refuses without --allow-writes and adds no rows', async () => {
+    await makeEvent({ title: 'Existing Event' });
+    const snapshot = () =>
+      prisma.event.findMany({ orderBy: { id: 'asc' } });
+
+    const before = await snapshot();
+    const run = runScript('seed-demo-events.ts');
+
+    expect(run.status).toBe(1);
+    expectTestTarget(run);
+    expect(run.stderr).toContain('Refusing to write');
+    const after = await snapshot();
+    expect(after).toEqual(before);
+    expect(after.filter((e) => e.userId === 'seed-demo-organizer')).toHaveLength(0);
+  });
+});
