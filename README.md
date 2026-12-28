@@ -334,11 +334,29 @@ dimensions and are not eligible for semantic matching: search over existing
 content is keyword-only. Newly embedded or updated rows carry model and
 dimensions immediately. This is the expected transition state, not a defect.
 
-Order 3 deployment requirements: before deploying, add a query-embedding cache
-and a rate limit on the semantic-search path. Each natural-language search with
-a query currently triggers an unauthenticated embedding provider call, so a
-debounced keystroke in the AI search box would become an unauthenticated
-provider call per keystroke until both controls are in place.
+Semantic event search runs one parameterized SQL statement: a hard-filtered
+CTE computes cosine similarity (only for rows whose recorded model and
+dimensions match the query) and a full-text keyword rank, applies the
+calibrated cutoffs (`SEARCH_MIN_SIMILARITY` and `MIN_KEYWORD_RANK`), and returns
+the ordered page plus total count in one round trip. Both cutoffs are chosen
+from `npm run search:calibrate` against the seeded corpus; invalid or missing
+`SEARCH_MIN_SIMILARITY` values fall back to the default in
+`src/lib/ai/search-config.ts`.
+
+Scan cost: `Event.embedding` is an untyped `vector` column with no ANN index, so
+the similarity expression scans every row passing the hard filters. This is an
+accepted trade at the current corpus size; plan indexing/typing before the
+eligible event count grows substantially.
+
+The query-embedding cache is in-process and keyed by model id plus the trimmed
+query for ten minutes. It is per instance: a cold serverless instance starts
+empty and pays one provider call for the first unseen query. The semantic path
+is rate-limited per client IP via the Postgres limiter (`semanticSearch`,
+60 requests per 10 minutes): forwarded IP headers are trusted only on Vercel
+(`VERCEL=1`) or with `TRUST_PROXY_HEADERS=1`, the address must pass `net.isIP`,
+and otherwise all untrusted callers share one budget. Rate-limited or
+provider-failed requests render the keyword listing with the existing
+unavailable notice instead of an error page.
 
 ## Database and Migrations
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { auth } from '@/lib/auth/server';
 import { EventCard } from '@/components/EventCard';
 import { EventFilters } from '@/components/EventFilters';
@@ -19,7 +20,10 @@ import {
 import { getRecommendedEvents } from '@/lib/ai/recommendations';
 import { embeddingModelName } from '@/lib/ai/embeddings-provider';
 import { semanticEventSearch } from '@/lib/ai/semantic-events';
-import { enforceRateLimit } from '@/lib/rate-limit';
+import {
+  clientRateLimitSubject,
+  enforceRateLimit,
+} from '@/lib/rate-limit';
 import { prisma } from '@/db';
 
 export const metadata = {
@@ -66,7 +70,13 @@ export default async function EventsPage({
       }
     } catch {}
   } else if ((nlFlag || nlFallback) && params.q) {
-    const r = await semanticEventSearch(params, params.page, PAGE_SIZE)
+    const headerStore = await headers()
+    const rateLimitSubject = clientRateLimitSubject((name) =>
+      headerStore.get(name),
+    )
+    const r = await semanticEventSearch(params, params.page, PAGE_SIZE, {
+      rateLimitSubject,
+    })
     events = r.events
     total = r.total
     page = r.page

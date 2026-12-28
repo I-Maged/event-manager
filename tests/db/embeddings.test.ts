@@ -25,6 +25,7 @@ import {
   embedEventNow,
 } from '@/lib/ai/embeddings';
 import { semanticEventSearch } from '@/lib/ai/semantic-events';
+import { clearQueryEmbeddingCache } from '@/lib/ai/query-embedding-cache';
 import { semanticCommentSearch } from '@/lib/ai/comment-search';
 import { recomputeUserTaste } from '@/lib/ai/taste';
 import { getRecommendedEvents } from '@/lib/ai/recommendations';
@@ -72,6 +73,7 @@ async function setCommentEmbedding(
 
 beforeEach(async () => {
   await resetDomainTables();
+  clearQueryEmbeddingCache();
   provider.embedText.mockReset();
   provider.embeddingModelName.mockReset();
   provider.embeddingModelName.mockReturnValue('test-model');
@@ -197,6 +199,94 @@ describe('vector eligibility guards', () => {
     expect(result.semanticUnavailable).toBe(true);
     expect(result.events.map((e) => e.id)).toEqual([event.id]);
     errorSpy.mockRestore();
+  });
+
+  it('escapes LIKE metacharacters on the degraded keyword path', async () => {
+    provider.embedText.mockRejectedValue(new Error('provider down'));
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const literal = await makeEvent({ title: '100% Done' });
+    const other = await makeEvent({ title: 'Unrelated Picnic' });
+
+    const result = await semanticEventSearch({ ...baseParams, q: '%' });
+
+    expect(result.semanticUnavailable).toBe(true);
+    expect(result.events.map((e) => e.id)).toEqual([literal.id]);
+    expect(result.events.map((e) => e.id)).not.toContain(other.id);
+    errorSpy.mockRestore();
+  });
+});
+
+describe('semantic event search cutoffs and pagination', () => {
+  it('returns zero rows when similarity is below the cutoff and no keyword matches', async () => {
+    provider.embedText.mockResolvedValue({ embedding: [0, 1], model: 'test-model' });
+    const event = await makeEvent({
+      title: 'Kite Festival',
+      description: 'An afternoon of outdoor kites.',
+    });
+    await setEventEmbedding(event.id, [1, 0], 'test-model', 2);
+
+    const result = await semanticEventSearch({ ...baseParams, q: 'zebra' });
+
+    expect(result.semanticUnavailable).toBe(false);
+    expect(result.events).toEqual([]);
+    expect(result.total).toBe(0);
+    expect(result.page).toBe(1);
+    expect(result.pageCount).toBe(1);
+  });
+
+  it('keeps an exact keyword match even when similarity is below the cutoff', async () => {
+    provider.embedText.mockResolvedValue({ embedding: [0, 1], model: 'test-model' });
+    const event = await makeEvent({
+      title: 'Needle',
+      description: 'Needle needle needle: a workshop on needles.',
+    });
+    const unrelated = await makeEvent({
+      title: 'Kite Festival',
+      description: 'Kites by the lake.',
+    });
+    await setEventEmbedding(event.id, [1, 0], 'test-model', 2);
+    await setEventEmbedding(unrelated.id, [1, 0], 'test-model', 2);
+
+    const result = await semanticEventSearch({ ...baseParams, q: 'needle' });
+
+    expect(result.semanticUnavailable).toBe(false);
+    expect(result.events.map((e) => e.id)).toEqual([event.id]);
+    expect(result.total).toBe(1);
+  });
+
+  it('returns the total count and clamps pages in the same round trip', async () => {
+    provider.embedText.mockResolvedValue({ embedding: [1, 0], model: 'test-model' });
+    const dates = [3, 1, 2].map(
+      (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+    );
+    const created = [];
+    for (const date of dates) {
+      const event = await makeEvent({
+        title: `Needle Event ${date.toISOString()}`,
+        date,
+      });
+      await setEventEmbedding(event.id, [1, 0], 'test-model', 2);
+      created.push(event);
+    }
+    const ordered = [created[1]!, created[2]!, created[0]!];
+
+    const first = await semanticEventSearch({ ...baseParams, q: 'zebra' }, 1, 2);
+    expect(first.total).toBe(3);
+    expect(first.pageCount).toBe(2);
+    expect(first.page).toBe(1);
+    expect(first.events.map((e) => e.id)).toEqual(
+      ordered.slice(0, 2).map((e) => e.id),
+    );
+
+    const second = await semanticEventSearch({ ...baseParams, q: 'zebra' }, 2, 2);
+    expect(second.total).toBe(3);
+    expect(second.pageCount).toBe(2);
+    expect(second.page).toBe(2);
+    expect(second.events.map((e) => e.id)).toEqual([ordered[2]!.id]);
+
+    const clamped = await semanticEventSearch({ ...baseParams, q: 'zebra' }, 99, 2);
+    expect(clamped.page).toBe(2);
+    expect(clamped.events.map((e) => e.id)).toEqual([ordered[2]!.id]);
   });
 });
 

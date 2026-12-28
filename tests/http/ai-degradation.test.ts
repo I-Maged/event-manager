@@ -4,6 +4,7 @@ import { request } from './helpers/client';
 import { resetAiStub, setAiStub } from './helpers/ai-stub';
 import { prisma, resetDomainTables } from '../support/db';
 import { makeEvent } from '../support/factories';
+import { RATE_LIMITS, SHARED_RATE_LIMIT_SUBJECT } from '@/lib/rate-limit';
 
 beforeEach(async () => {
   await resetDomainTables();
@@ -100,6 +101,50 @@ describe('browse page AI degradation', () => {
     expect(sortHtml.indexOf(late.title)).toBeLessThan(
       sortHtml.indexOf(early.title),
     );
+  });
+
+  it('renders the keyword listing and notice when the semantic rate limit is exhausted', async () => {
+    setAiStub({ embeddings: 'ok' });
+    const token = `needle${Date.now().toString(36)}`;
+    const event = await makeEvent({
+      title: `Keyword Fallback ${token}`,
+      isPublic: true,
+    });
+    // Proxy trust is off in this suite, so a forged x-forwarded-for must map
+    // to the shared bucket: seeding that bucket blocks this request too.
+    await prisma.rateLimit.create({
+      data: {
+        key: `semanticSearch:${SHARED_RATE_LIMIT_SUBJECT}`,
+        count: RATE_LIMITS.semanticSearch.limit,
+        windowStart: new Date(),
+      },
+    });
+
+    const res = await request(
+      `${baseUrl}/events?q=${encodeURIComponent(token)}&nl=1`,
+      { headers: { 'x-forwarded-for': '203.0.113.77' } },
+    );
+    const html = await res.text();
+
+    expect(res.status).toBe(200);
+    expect(html).toContain(event.title);
+    expect(html).toContain(SEMANTIC_UNAVAILABLE);
+  });
+
+  it('does not show an embedding-pending marker on public cards', async () => {
+    const event = await makeEvent({
+      title: 'Unembedded Public Event',
+      isPublic: true,
+    });
+
+    const res = await request(
+      `${baseUrl}/events?q=${encodeURIComponent('Unembedded Public Event')}`,
+    );
+    const html = await res.text();
+
+    expect(res.status).toBe(200);
+    expect(html).toContain(event.title);
+    expect(html).not.toContain('embedding pending');
   });
 
   it('uses semantic ranking after a chat parse fallback while embeddings work', async () => {

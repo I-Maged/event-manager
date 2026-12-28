@@ -148,7 +148,9 @@ function searchFilter(q: string): Prisma.EventWhereInput {
 export async function getPublicEventsPageCore(
   params: EventListParams,
   now: Date = new Date(),
+  pageSize: number = PAGE_SIZE,
 ): Promise<PublicEventsPage> {
+  const take = Math.max(1, Math.floor(pageSize));
   const where: Prisma.EventWhereInput = {
     isPublic: true,
     date: whenDateRange(params.when, now),
@@ -163,14 +165,14 @@ export async function getPublicEventsPageCore(
   return prisma.$transaction(
     async (tx) => {
       const total = await tx.event.count({ where });
-      const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      const pageCount = Math.max(1, Math.ceil(total / take));
       const page = Math.min(Math.max(params.page, 1), pageCount);
 
       const events = await tx.event.findMany({
         where,
         orderBy: publicEventOrderBy(params.sort),
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
+        skip: (page - 1) * take,
+        take,
       });
 
       return { events, total, page, pageCount };
