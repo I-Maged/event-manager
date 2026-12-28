@@ -274,23 +274,23 @@ describe('OpenRouter embeddings fallback', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('stores the model the provider reports when the response names one', async () => {
+  it('stores the configured model id even when the response names another', async () => {
     clearProviderEnv();
     vi.stubEnv('EMBEDDING_PROVIDER', 'openrouter');
     vi.stubEnv('OPENROUTER_API_KEY', 'or-secret');
-    vi.stubEnv('OPENROUTER_EMBEDDING_MODEL', 'requested/alias');
+    vi.stubEnv('OPENROUTER_EMBEDDING_MODEL', 'configured/embed');
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(
         jsonResponse({
-          model: 'canonical/embed-v2',
+          model: 'some-other-alias/embed-v2',
           data: [{ index: 0, embedding: [1, 2] }],
         }),
       ),
     );
 
     await expect(embedTexts(['one'])).resolves.toEqual([
-      { embedding: [1, 2], model: 'canonical/embed-v2' },
+      { embedding: [1, 2], model: 'configured/embed' },
     ]);
   });
 

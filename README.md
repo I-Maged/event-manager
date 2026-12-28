@@ -552,6 +552,8 @@ Commands:
 | `npm run test:e2e` | Playwright E2E suite |
 | `npm run test:e2e:smoke` | Smoke tests |
 | `npm run test:all` | Full test sequence |
+| `npm run reembed:all -- --allow-writes` | Overwrites every Event/Comment embedding and model metadata, then recomputes all UserTaste rows; the only rollback is another re-embed. Prints the target host and refuses without `--allow-writes` (or `PROBE_ALLOW=1`). |
+| `npm run seed:demo -- --allow-writes` | Inserts or re-dates 12 public demo events under the synthetic organizer “Demo organizer (seeded)” and writes their embeddings. Prints the target host and refuses without `--allow-writes` (or `PROBE_ALLOW=1`). |
 
 Test layers:
 

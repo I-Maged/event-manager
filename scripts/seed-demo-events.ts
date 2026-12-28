@@ -1,7 +1,10 @@
 /**
  * Seed realistic public demo events owned by a synthetic organizer.
  *
- *   npm run seed:demo
+ *   npm run seed:demo -- --allow-writes
+ *   PROBE_ALLOW=1 npm run seed:demo
+ *
+ * Refuses to write until requireProbeTarget confirms the target explicitly.
  *
  * Idempotent: rows are keyed by fixed title + the seed organizer id. Existing
  * future rows are left alone, expired rows are re-dated to their rolling
@@ -36,6 +39,7 @@ import {
   errorMessage,
   isPermanentFailure,
 } from './lib/embed-batches'
+import { requireProbeTarget } from './preflight'
 
 type ExistingRow = {
   id: string
@@ -125,6 +129,7 @@ async function refreshEmbedding(
 }
 
 async function main(): Promise<void> {
+  requireProbeTarget('seed-demo-events')
   const definitionErrors = validateSeedDefinitions()
   if (definitionErrors.length > 0) {
     for (const err of definitionErrors) console.error(err)

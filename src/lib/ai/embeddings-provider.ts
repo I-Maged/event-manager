@@ -11,7 +11,10 @@ export type EmbeddingProvider = 'cloudflare' | 'openrouter'
 
 export type EmbeddingResult = {
   embedding: number[]
-  /** Model identity reported by the provider for this response. */
+  /**
+   * Configured model id that produced this embedding. Stored in
+   * embeddingModel, so it must stay stable across provider aliases.
+   */
   model: string
 }
 
@@ -19,11 +22,6 @@ type CloudflareEmbeddingResponse = {
   success?: boolean
   result?: { data?: unknown }
   errors?: unknown
-}
-
-type OpenRouterEmbeddingResponse = {
-  data?: unknown
-  model?: unknown
 }
 
 /**
@@ -260,9 +258,9 @@ async function openRouterEmbedTexts(inputs: string[]): Promise<EmbeddingResult[]
     )
   }
 
-  let json: OpenRouterEmbeddingResponse
+  let json: unknown
   try {
-    json = (await res.json()) as OpenRouterEmbeddingResponse
+    json = await res.json()
   } catch {
     throw new EmbeddingProviderError(
       'OpenRouter embeddings returned an invalid JSON response.',
@@ -270,13 +268,9 @@ async function openRouterEmbedTexts(inputs: string[]): Promise<EmbeddingResult[]
     )
   }
   const out = orderOpenRouterVectors(json, inputs.length)
-  // Prefer the model the provider says produced the vectors; fall back to the
-  // requested model only when the response omits it.
-  const reported =
-    typeof json.model === 'string' && json.model.trim().length > 0
-      ? json.model.trim()
-      : requestedModel
-  return out.map((embedding) => ({ embedding, model: reported }))
+  // Record the configured model id, not an alias the provider may report:
+  // every search compares embeddingModel against this same configured id.
+  return out.map((embedding) => ({ embedding, model: requestedModel }))
 }
 
 export async function embedTexts(inputs: string[]): Promise<EmbeddingResult[]> {

@@ -43,14 +43,13 @@ async function setEventEmbedding(
   vector: number[] | null,
   model: string | null,
   dimensions: number | null,
-  embeddedAt: Date = new Date(),
 ) {
   await prisma.$executeRaw`
     UPDATE "Event"
     SET "embedding" = ${vector ? JSON.stringify(vector) : null}::vector,
         "embeddingModel" = ${model},
         "embeddingDimensions" = ${dimensions},
-        "embeddedAt" = ${vector ? embeddedAt : null}
+        "embeddedAt" = ${vector ? new Date() : null}
     WHERE "id" = ${id}
   `;
 }
@@ -125,15 +124,14 @@ describe('embedding write paths', () => {
 });
 
 describe('per-user taste metadata', () => {
-  it('averages only events in the most recently embedded model/dimension group and stores metadata', async () => {
+  it('averages only events matching the current model/dimensions and stores metadata', async () => {
     const userId = uniqueId('taste-user');
     const matching = await makeEvent({ title: 'Matching' });
     const wrongModel = await makeEvent({ title: 'Wrong model' });
     await makeRsvp({ eventId: matching.id, userId, status: 'GOING' });
     await makeRsvp({ eventId: wrongModel.id, userId, status: 'GOING' });
-    const now = Date.now();
-    await setEventEmbedding(wrongModel.id, [0, 1, 0], 'other-model', 3, new Date(now - 60_000));
-    await setEventEmbedding(matching.id, [1, 0, 0], 'test-model', 3, new Date(now));
+    await setEventEmbedding(matching.id, [1, 0, 0], 'test-model', 3);
+    await setEventEmbedding(wrongModel.id, [0, 1, 0], 'other-model', 3);
 
     const avg = await recomputeUserTaste(userId);
 

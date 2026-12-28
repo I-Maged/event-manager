@@ -2,7 +2,10 @@
  * Re-embed every Event and Comment row with the configured provider, then
  * recompute every UserTaste vector from the refreshed event embeddings.
  *
- *   npm run reembed:all
+ *   npm run reembed:all -- --allow-writes
+ *   PROBE_ALLOW=1 npm run reembed:all
+ *
+ * Refuses to write until requireProbeTarget confirms the target explicitly.
  *
  * Unlike the old backfills this script never filters on "embedding" IS NULL:
  * every row is re-embedded and overwritten in place, so rows embedded with a
@@ -17,6 +20,7 @@ import {
   type EmbeddingResult,
 } from '../src/lib/ai/embeddings-provider'
 import { recomputeUserTaste } from '../src/lib/ai/taste'
+import { requireProbeTarget } from './preflight'
 import {
   EMBED_BATCH_SIZE,
   chunk,
@@ -148,6 +152,7 @@ async function updateCommentEmbedding(
 }
 
 async function main(): Promise<void> {
+  requireProbeTarget('reembed-all')
   const provider = embeddingProvider()
   const configuredModel = embeddingModelName()
   console.log(`Embedding provider: ${provider} (configured model: ${configuredModel})`)
@@ -221,9 +226,9 @@ async function main(): Promise<void> {
     eventStats.failed === 0 &&
     eventStats.notProcessed === 0
 
-  // Taste vectors are derived from event vectors: only rebuild them once the
-  // Event phase finished cleanly.
-  if (!fatal && eventsOk) {
+  // Taste vectors are derived from event vectors only. Comment failures never
+  // block this phase; Event failures always do.
+  if (eventsOk) {
     const users = await prisma.$queryRaw<{ userId: string }[]>`
       SELECT "userId" FROM "UserTaste"
       UNION
@@ -250,11 +255,7 @@ async function main(): Promise<void> {
     }
   } else {
     tasteStats.skipped = true
-    console.log(
-      fatal
-        ? 'UserTaste: skipped because an earlier phase aborted'
-        : 'UserTaste: skipped because not every Event row was re-embedded',
-    )
+    console.log('UserTaste: skipped because not every Event row was re-embedded')
   }
 
   console.log('\nSummary')

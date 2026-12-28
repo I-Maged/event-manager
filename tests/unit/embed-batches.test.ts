@@ -3,6 +3,7 @@ import { EmbeddingProviderError } from '@/lib/ai/embeddings-provider';
 import {
   chunk,
   computeBackoffMs,
+  embedBatch,
   isPermanentFailure,
   withEmbeddingRetry,
 } from '../../scripts/lib/embed-batches';
@@ -93,6 +94,52 @@ describe('withEmbeddingRetry', () => {
       retryable: true,
     });
     expect(fn).toHaveBeenCalledTimes(4);
+    expect(sleep).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('embedBatch completeness', () => {
+  it('retries a short response as a transient failure', async () => {
+    const sleep = vi.fn(async (ms: number) => {
+      void ms;
+    });
+    const embed = vi
+      .fn<(inputs: string[]) => Promise<{ embedding: number[]; model: string }[]>>()
+      .mockResolvedValueOnce([{ embedding: [1], model: 'm' }])
+      .mockResolvedValueOnce([{ embedding: [1], model: 'm' }])
+      .mockResolvedValueOnce([
+        { embedding: [1], model: 'm' },
+        { embedding: [2], model: 'm' },
+      ]);
+
+    const results = await embedBatch(['one', 'two'], {
+      embed,
+      sleep,
+      random: () => 0,
+    });
+
+    expect(embed).toHaveBeenCalledTimes(3);
+    expect(sleep).toHaveBeenCalledTimes(2);
+    expect(results).toEqual([
+      { embedding: [1], model: 'm' },
+      { embedding: [2], model: 'm' },
+    ]);
+  });
+
+  it('throws a retryable provider error after repeated short responses', async () => {
+    const sleep = vi.fn(async (ms: number) => {
+      void ms;
+    });
+    const embed = vi.fn(async () => [{ embedding: [1], model: 'm' }]);
+
+    await expect(
+      embedBatch(['one', 'two'], { embed, sleep, random: () => 0 }),
+    ).rejects.toMatchObject({
+      name: 'EmbeddingProviderError',
+      retryable: true,
+      message: expect.stringContaining('1 result(s) for 2 input(s)'),
+    });
+    expect(embed).toHaveBeenCalledTimes(4);
     expect(sleep).toHaveBeenCalledTimes(3);
   });
 });

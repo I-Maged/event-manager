@@ -108,20 +108,33 @@ export function errorMessage(error: unknown): string {
   return String(error)
 }
 
-/** Embed a batch with retries. Incomplete responses count as failures. */
+/** Validate a batch's result count; short responses are retryable. */
+export function assertCompleteEmbeddingResults(
+  texts: readonly string[],
+  results: readonly EmbeddingResult[],
+): EmbeddingResult[] {
+  if (results.length !== texts.length) {
+    throw new EmbeddingProviderError(
+      `Embedding provider returned ${results.length} result(s) for ${texts.length} input(s).`,
+      { retryable: true },
+    )
+  }
+  return results as EmbeddingResult[]
+}
+
+/** Embed a batch with retries. Incomplete responses count as retryable failures. */
 export async function embedBatch(
   texts: string[],
   opts: {
     sleep?: (ms: number) => Promise<void>
     random?: () => number
     onRetry?: (info: EmbeddingRetryInfo) => void
+    embed?: (inputs: string[]) => Promise<EmbeddingResult[]>
   } = {},
 ): Promise<EmbeddingResult[]> {
-  const results = await withEmbeddingRetry(() => embedTexts(texts), opts)
-  if (results.length !== texts.length) {
-    throw new Error(
-      `Embedding provider returned ${results.length} result(s) for ${texts.length} input(s).`,
-    )
-  }
-  return results
+  const embed = opts.embed ?? embedTexts
+  return withEmbeddingRetry(async () => {
+    const results = await embed(texts)
+    return assertCompleteEmbeddingResults(texts, results)
+  }, opts)
 }
