@@ -99,7 +99,7 @@ export function EventFilters({ params, categoryCounts, organizerName }: Props) {
       href: eventListHref(params, { when: 'any' }),
     });
   }
-  if (params.sort !== 'date') {
+  if (!params.q && params.sort !== 'date') {
     activeChips.push({
       key: 'sort',
       label: `Sort: ${sortLabel(params.sort)}`,
@@ -161,29 +161,31 @@ export function EventFilters({ params, categoryCounts, organizerName }: Props) {
             </select>
           </div>
 
-          <div>
-            <label htmlFor="event-sort" className="sr-only">
-              Sort by
-            </label>
-            <select
-              id="event-sort"
-              value={params.sort}
-              onChange={(event) =>
-                navigate(
-                  eventListHref(params, {
-                    sort: event.target.value as EventListParams['sort'],
-                  }),
-                )
-              }
-              className="input-field w-auto"
-            >
-              {SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {!params.q && (
+            <div>
+              <label htmlFor="event-sort" className="sr-only">
+                Sort by
+              </label>
+              <select
+                id="event-sort"
+                value={params.sort}
+                onChange={(event) =>
+                  navigate(
+                    eventListHref(params, {
+                      sort: event.target.value as EventListParams['sort'],
+                    }),
+                  )
+                }
+                className="input-field w-auto"
+              >
+                {SORT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       </div>
 

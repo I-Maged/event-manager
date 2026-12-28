@@ -121,6 +121,9 @@ describe('semanticEventSearch parameters', () => {
     expect(sql).not.toContain('org-1');
     expect(sql).toContain('websearch_to_tsquery');
     expect(sql).toContain('<=>');
+    expect(sql).toMatch(
+      /ORDER BY m\.similarity DESC NULLS LAST,\s+m\.keyword_rank DESC,\s+m\."date" ASC/,
+    );
   });
 
   it('maps the metadata-only row to an empty page', async () => {
@@ -177,6 +180,36 @@ describe('semanticEventSearch cache and fallback', () => {
     expect(first.semanticUnavailable).toBe(true);
     expect(second.semanticUnavailable).toBe(false);
     expect(mocks.embedText).toHaveBeenCalledTimes(2);
+    expect(String(errorSpy.mock.calls[0]?.[0])).toContain('embedding failed');
+    errorSpy.mockRestore();
+  });
+
+  it('falls back to the keyword listing when the search query fails', async () => {
+    mocks.queryRaw.mockRejectedValueOnce(new Error('different vector dimensions'));
+    mocks.getPublicEventsPageCore.mockResolvedValue({
+      events: [{ id: 'keyword-row' }],
+      total: 1,
+      page: 1,
+      pageCount: 1,
+    });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const result = await semanticEventSearch(
+      { ...baseParams, q: 'jazz' },
+      1,
+      12,
+      { rateLimitSubject: 'ip-hash' },
+    );
+
+    expect(result.semanticUnavailable).toBe(true);
+    expect(result.events.map((event) => event.id)).toEqual(['keyword-row']);
+    expect(result.total).toBe(1);
+    expect(mocks.getPublicEventsPageCore).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'jazz', page: 1 }),
+      expect.any(Date),
+      12,
+    );
+    expect(String(errorSpy.mock.calls[0]?.[0])).toContain('query failed');
     errorSpy.mockRestore();
   });
 

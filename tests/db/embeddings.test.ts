@@ -201,6 +201,30 @@ describe('vector eligibility guards', () => {
     errorSpy.mockRestore();
   });
 
+  it('falls back to keyword results when the search query itself fails', async () => {
+    provider.embedText.mockResolvedValue({ embedding: [1, 0], model: 'test-model' });
+    const poison = await makeEvent({ title: 'Poison Metadata' });
+    const safe = await makeEvent({ title: 'Needle Safe Listing' });
+    // Metadata claims 2 dimensions while the stored vector has 3; the CASE
+    // guard trusts metadata, so the similarity operator raises on this row.
+    await prisma.$executeRaw`
+      UPDATE "Event"
+      SET "embedding" = ${'[1,0,0]'}::vector,
+          "embeddingModel" = 'test-model',
+          "embeddingDimensions" = 2,
+          "embeddedAt" = NOW()
+      WHERE "id" = ${poison.id}
+    `;
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const result = await semanticEventSearch({ ...baseParams, q: 'Needle' });
+
+    expect(result.semanticUnavailable).toBe(true);
+    expect(result.events.map((e) => e.id)).toEqual([safe.id]);
+    expect(String(errorSpy.mock.calls[0]?.[0])).toContain('query failed');
+    errorSpy.mockRestore();
+  });
+
   it('escapes LIKE metacharacters on the degraded keyword path', async () => {
     provider.embedText.mockRejectedValue(new Error('provider down'));
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -252,6 +276,26 @@ describe('semantic event search cutoffs and pagination', () => {
     expect(result.semanticUnavailable).toBe(false);
     expect(result.events.map((e) => e.id)).toEqual([event.id]);
     expect(result.total).toBe(1);
+  });
+
+  it('orders equal similarity by keyword_rank before date', async () => {
+    provider.embedText.mockResolvedValue({ embedding: [1, 0], model: 'test-model' });
+    const earlier = await makeEvent({
+      title: 'Needle',
+      date: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
+    });
+    const later = await makeEvent({
+      title: 'Needle Needle Needle Needle',
+      description:
+        'Needle needle needle needle needle needle needle needle needle needle.',
+      date: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+    });
+    await setEventEmbedding(earlier.id, [1, 0], 'test-model', 2);
+    await setEventEmbedding(later.id, [1, 0], 'test-model', 2);
+
+    const result = await semanticEventSearch({ ...baseParams, q: 'needle' });
+
+    expect(result.events.map((e) => e.id)).toEqual([later.id, earlier.id]);
   });
 
   it('returns the total count and clamps pages in the same round trip', async () => {

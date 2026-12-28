@@ -127,7 +127,7 @@ export async function semanticEventSearch(
       }
     }
   } catch (err) {
-    console.error('semantic event search failed', err)
+    console.error('semantic event search embedding failed', err)
     semanticUnavailable = true
   }
 
@@ -146,93 +146,105 @@ export async function semanticEventSearch(
   const model = embedding.model
   const dimensions = embedding.embedding.length
 
-  // Every ${...} below is a bound parameter; SQL keywords/shape are static.
-  const rows = await prisma.$queryRaw<SemanticEventRow[]>`
-    WITH filtered AS (
+  try {
+    // Every ${...} below is a bound parameter; SQL keywords/shape are static.
+    const rows = await prisma.$queryRaw<SemanticEventRow[]>`
+      WITH filtered AS (
+        SELECT
+          e."id", e."title", e."description", e."date", e."timeZone",
+          e."location", e."maxAttendees", e."isPublic", e."category",
+          e."createdAt", e."updatedAt", e."userId", e."organizerName",
+          e."inviteToken", e."embeddedAt", e."embeddingModel",
+          e."embeddingDimensions",
+          CASE
+            WHEN e."embeddingModel" = ${model}
+             AND e."embeddingDimensions" = ${dimensions}
+             AND e."embedding" IS NOT NULL
+            THEN 1 - (e."embedding" <=> ${vector}::vector)
+            ELSE NULL
+          END AS similarity,
+          ts_rank(
+            to_tsvector(
+              'english',
+              e."title" || ' ' || e."description" || ' ' || e."location" || ' ' ||
+              coalesce(e."organizerName", '')
+            ),
+            websearch_to_tsquery('english', ${trimmedQuery}::text)
+          ) AS keyword_rank
+        FROM "Event" e
+        WHERE e."isPublic" = true
+          AND e."date" >= ${now}::timestamptz
+          AND (${upper}::timestamptz IS NULL OR e."date" < ${upper}::timestamptz)
+          AND (${params.category}::"EventCategory" IS NULL OR e."category" = ${params.category}::"EventCategory")
+          AND (${params.organizer}::text IS NULL OR e."userId" = ${params.organizer}::text)
+      ),
+      matched AS (
+        SELECT *
+        FROM filtered
+        WHERE similarity >= ${minSimilarity}::float8
+           OR keyword_rank >= ${MIN_KEYWORD_RANK}::real
+      ),
+      bounds AS (
+        SELECT
+          count(*)::int AS total,
+          greatest(1, ceil(count(*)::numeric / ${take}::int)::int) AS "pageCount"
+        FROM matched
+      ),
+      page_bounds AS (
+        SELECT
+          total,
+          "pageCount",
+          least(greatest(${page}::int, 1), "pageCount") AS page
+        FROM bounds
+      )
       SELECT
-        e."id", e."title", e."description", e."date", e."timeZone",
-        e."location", e."maxAttendees", e."isPublic", e."category",
-        e."createdAt", e."updatedAt", e."userId", e."organizerName",
-        e."inviteToken", e."embeddedAt", e."embeddingModel",
-        e."embeddingDimensions",
-        CASE
-          WHEN e."embeddingModel" = ${model}
-           AND e."embeddingDimensions" = ${dimensions}
-           AND e."embedding" IS NOT NULL
-          THEN 1 - (e."embedding" <=> ${vector}::vector)
-          ELSE NULL
-        END AS similarity,
-        ts_rank(
-          to_tsvector(
-            'english',
-            e."title" || ' ' || e."description" || ' ' || e."location" || ' ' ||
-            coalesce(e."organizerName", '')
-          ),
-          websearch_to_tsquery('english', ${trimmedQuery}::text)
-        ) AS keyword_rank
-      FROM "Event" e
-      WHERE e."isPublic" = true
-        AND e."date" >= ${now}::timestamptz
-        AND (${upper}::timestamptz IS NULL OR e."date" < ${upper}::timestamptz)
-        AND (${params.category}::"EventCategory" IS NULL OR e."category" = ${params.category}::"EventCategory")
-        AND (${params.organizer}::text IS NULL OR e."userId" = ${params.organizer}::text)
-    ),
-    matched AS (
-      SELECT *
-      FROM filtered
-      WHERE similarity >= ${minSimilarity}::float8
-         OR keyword_rank >= ${MIN_KEYWORD_RANK}::real
-    ),
-    bounds AS (
-      SELECT
-        count(*)::int AS total,
-        greatest(1, ceil(count(*)::numeric / ${take}::int)::int) AS "pageCount"
-      FROM matched
-    ),
-    page_bounds AS (
-      SELECT
-        total,
-        "pageCount",
-        least(greatest(${page}::int, 1), "pageCount") AS page
-      FROM bounds
-    )
-    SELECT
-      pb.total, pb."pageCount", pb.page,
-      p."id", p."title", p."description", p."date", p."timeZone",
-      p."location", p."maxAttendees", p."isPublic", p."category",
-      p."createdAt", p."updatedAt", p."userId", p."organizerName",
-      p."inviteToken", p."embeddedAt", p."embeddingModel",
-      p."embeddingDimensions"
-    FROM page_bounds pb
-    LEFT JOIN LATERAL (
-      SELECT m.*
-      FROM matched m
-      ORDER BY m.similarity DESC NULLS LAST, m."date" ASC, m."id" ASC
-      LIMIT ${take}::int
-      OFFSET ((pb.page - 1) * ${take}::int)
-    ) p ON true
-  `
+        pb.total, pb."pageCount", pb.page,
+        p."id", p."title", p."description", p."date", p."timeZone",
+        p."location", p."maxAttendees", p."isPublic", p."category",
+        p."createdAt", p."updatedAt", p."userId", p."organizerName",
+        p."inviteToken", p."embeddedAt", p."embeddingModel",
+        p."embeddingDimensions"
+      FROM page_bounds pb
+      LEFT JOIN LATERAL (
+        SELECT m.*
+        FROM matched m
+        ORDER BY m.similarity DESC NULLS LAST, m.keyword_rank DESC,
+                 m."date" ASC, m."id" ASC
+        LIMIT ${take}::int
+        OFFSET ((pb.page - 1) * ${take}::int)
+      ) p ON true
+    `
 
-  const meta = rows[0]
-  if (!meta) {
+    const meta = rows[0]
+    if (!meta) {
+      return {
+        events: [] as Event[],
+        total: 0,
+        page: 1,
+        pageCount: 1,
+        semanticUnavailable,
+      }
+    }
+
+    const events = rows
+      .filter((row) => row.id !== null)
+      .map((row) => rowToEvent(row))
+
     return {
-      events: [] as Event[],
-      total: 0,
-      page: 1,
-      pageCount: 1,
+      events,
+      total: Number(meta.total),
+      page: Number(meta.page),
+      pageCount: Number(meta.pageCount),
       semanticUnavailable,
     }
+  } catch (err) {
+    console.error('semantic event search query failed', err)
   }
 
-  const events = rows
-    .filter((row) => row.id !== null)
-    .map((row) => rowToEvent(row))
-
-  return {
-    events,
-    total: Number(meta.total),
-    page: Number(meta.page),
-    pageCount: Number(meta.pageCount),
-    semanticUnavailable,
-  }
+  const fallback = await getPublicEventsPageCore(
+    { ...params, q: trimmedQuery, page },
+    now,
+    take,
+  )
+  return { ...fallback, semanticUnavailable: true }
 }

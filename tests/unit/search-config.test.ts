@@ -13,16 +13,26 @@ afterEach(() => {
 
 describe('SEARCH_MIN_SIMILARITY parsing', () => {
   it('accepts valid numbers in 0..1, including whitespace', () => {
-    expect(parseMinSimilarity('0')).toBe(0);
-    expect(parseMinSimilarity('0.35')).toBe(0.35);
-    expect(parseMinSimilarity(' 0.72 ')).toBe(0.72);
-    expect(parseMinSimilarity('1')).toBe(1);
+    for (const [raw, expected] of [
+      ['0', 0],
+      ['0.35', 0.35],
+      [' 0.72 ', 0.72],
+      ['1', 1],
+    ] as const) {
+      vi.stubEnv('SEARCH_MIN_SIMILARITY', raw);
+      expect(searchMinSimilarity(), raw).toBe(expected);
+    }
   });
 
   it.each(['abc', '-0.01', '1.01', 'NaN', 'Infinity', '0.5x', '1,2'])(
-    'falls back to the documented default for invalid value %s',
+    'falls back to the documented default for invalid env value %s',
     (invalid) => {
-      expect(parseMinSimilarity(invalid)).toBe(DEFAULT_MIN_SIMILARITY);
+      vi.stubEnv('SEARCH_MIN_SIMILARITY', invalid);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      expect(searchMinSimilarity()).toBe(DEFAULT_MIN_SIMILARITY);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('Invalid SEARCH_MIN_SIMILARITY'),
+      );
     },
   );
 
@@ -33,18 +43,17 @@ describe('SEARCH_MIN_SIMILARITY parsing', () => {
 
     vi.stubEnv('SEARCH_MIN_SIMILARITY', '');
     expect(searchMinSimilarity()).toBe(DEFAULT_MIN_SIMILARITY);
-  });
 
-  it('reads a valid configured value at call time', () => {
-    vi.stubEnv('SEARCH_MIN_SIMILARITY', '0.41');
-    expect(searchMinSimilarity()).toBe(0.41);
-  });
-
-  it('ignores an invalid configured value and warns', () => {
-    vi.stubEnv('SEARCH_MIN_SIMILARITY', 'not-a-number');
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('SEARCH_MIN_SIMILARITY', '   ');
     expect(searchMinSimilarity()).toBe(DEFAULT_MIN_SIMILARITY);
-    expect(warn).toHaveBeenCalled();
+  });
+
+  it('warns once per distinct invalid configured value', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('SEARCH_MIN_SIMILARITY', 'warn-once-test');
+    expect(searchMinSimilarity()).toBe(DEFAULT_MIN_SIMILARITY);
+    expect(searchMinSimilarity()).toBe(DEFAULT_MIN_SIMILARITY);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the calibrated keyword cutoff a finite positive rank threshold', () => {

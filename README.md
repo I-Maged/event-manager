@@ -339,7 +339,9 @@ CTE computes cosine similarity (only for rows whose recorded model and
 dimensions match the query) and a full-text keyword rank, applies the
 calibrated cutoffs (`SEARCH_MIN_SIMILARITY` and `MIN_KEYWORD_RANK`), and returns
 the ordered page plus total count in one round trip. Both cutoffs are chosen
-from `npm run search:calibrate` against the seeded corpus; invalid or missing
+from `npm run search:calibrate` against the seeded corpus; the recorded run
+(table, corpus, model, date, and query set) lives in
+`scripts/search-calibration-2026-12-28.md`. Invalid or missing
 `SEARCH_MIN_SIMILARITY` values fall back to the default in
 `src/lib/ai/search-config.ts`.
 

@@ -7,7 +7,8 @@
  * configured provider, then prints the top similarity and keyword-rank matches
  * from the public, upcoming event corpus. Use the table to choose
  * DEFAULT_MIN_SIMILARITY and MIN_KEYWORD_RANK in src/lib/ai/search-config.ts.
- * No rows are written and no credentials are printed.
+ * No rows are written and no credentials are printed. Recorded outputs live
+ * beside this script as `search-calibration-<YYYY-MM-DD>.md`.
  */
 import 'dotenv/config'
 import { prisma } from '../src/db'

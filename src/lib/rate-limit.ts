@@ -149,46 +149,68 @@ function trustForwardedHeaders(): boolean {
   );
 }
 
+function parseIpHop(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const candidate = value.trim();
+  if (!candidate) return null;
+  let ip = candidate;
+  if (ip.startsWith('[')) {
+    const end = ip.indexOf(']');
+    if (end === -1) return null;
+    ip = ip.slice(1, end);
+  } else {
+    const parts = ip.split(':');
+    if (
+      parts.length === 2 &&
+      /^\d+$/.test(parts[1] ?? '') &&
+      isIP(parts[0] ?? '')
+    ) {
+      ip = parts[0] ?? ip;
+    }
+  }
+  return isIP(ip) ? ip.toLowerCase() : null;
+}
+
 /**
  * Extract and validate the first `x-forwarded-for` hop. Returns null for
  * malformed values (including ports/brackets that do not contain a valid IP).
  */
 export function firstValidForwardedIp(value: string | null): string | null {
   if (!value) return null;
-  const first = value.split(',')[0]?.trim();
-  if (!first) return null;
-  let candidate = first;
-  if (candidate.startsWith('[')) {
-    const end = candidate.indexOf(']');
-    if (end === -1) return null;
-    candidate = candidate.slice(1, end);
-  } else {
-    const parts = candidate.split(':');
-    if (
-      parts.length === 2 &&
-      /^\d+$/.test(parts[1] ?? '') &&
-      isIP(parts[0] ?? '')
-    ) {
-      candidate = parts[0] ?? candidate;
-    }
-  }
-  return isIP(candidate) ? candidate.toLowerCase() : null;
+  return parseIpHop(value.split(',')[0]);
 }
 
 /**
- * Resolve the hashed limiter subject for a request. Forwarded addresses are
- * used only when a trusted proxy is configured and the address is a valid IP;
- * otherwise every caller shares one subject.
+ * Extract and validate the rightmost `x-forwarded-for` hop. A proxy we control
+ * appends the address it saw, so the rightmost hop is the only one a client
+ * cannot forge when `TRUST_PROXY_HEADERS=1`.
+ */
+export function lastValidForwardedIp(value: string | null): string | null {
+  if (!value) return null;
+  const hops = value.split(',');
+  return parseIpHop(hops[hops.length - 1]);
+}
+
+/**
+ * Resolve the hashed limiter subject for a request. Without trusted proxy
+ * configuration every caller shares one bucket. When trust is configured,
+ * Vercel's dedicated header wins; otherwise only the rightmost hop appended by
+ * our own proxy is trusted.
  */
 export function clientRateLimitSubject(
   getHeader: (name: string) => string | null,
 ): string {
   if (!trustForwardedHeaders()) return SHARED_RATE_LIMIT_SUBJECT;
-  const forwarded = firstValidForwardedIp(getHeader('x-forwarded-for'));
+  if (process.env.VERCEL?.trim() === '1') {
+    const vercelForwarded = firstValidForwardedIp(
+      getHeader('x-vercel-forwarded-for'),
+    );
+    if (vercelForwarded) return hashRateLimitSubject(vercelForwarded);
+  }
+  const forwarded = lastValidForwardedIp(getHeader('x-forwarded-for'));
   if (forwarded) return hashRateLimitSubject(forwarded);
-  const realIp = getHeader('x-real-ip')?.trim();
-  if (realIp && isIP(realIp)) return hashRateLimitSubject(realIp.toLowerCase());
-  return SHARED_RATE_LIMIT_SUBJECT;
+  const realIp = parseIpHop(getHeader('x-real-ip'));
+  return realIp ? hashRateLimitSubject(realIp) : SHARED_RATE_LIMIT_SUBJECT;
 }
 
 /**

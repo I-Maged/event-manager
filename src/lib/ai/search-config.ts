@@ -3,8 +3,9 @@
  *
  * Both constants are calibrated from `scripts/search-calibration.ts` against
  * the seeded public, upcoming corpus (13 events, `@cf/baai/bge-m3`, 1024 dims)
- * on 2026-12-28, using 10 on-topic and 6 off-topic queries. Do not adjust them
- * without rerunning the script and updating the calibration note.
+ * on 2026-12-28, using 10 on-topic and 6 off-topic queries. The recorded run
+ * is in `scripts/search-calibration-2026-12-28.md`. Do not adjust them without
+ * rerunning the script and updating the calibration artifact.
  */
 
 /**
@@ -23,6 +24,12 @@ export const DEFAULT_MIN_SIMILARITY = 0.5;
  */
 export const MIN_KEYWORD_RANK = 0.06;
 
+function parseValidNumber(raw: string): number | null {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0 || value > 1) return null;
+  return value;
+}
+
 /**
  * Parse `SEARCH_MIN_SIMILARITY`. Missing, empty, non-numeric or out-of-range
  * values fall back to the documented default instead of throwing.
@@ -30,11 +37,7 @@ export const MIN_KEYWORD_RANK = 0.06;
 export function parseMinSimilarity(raw: string | undefined): number {
   const trimmed = raw?.trim();
   if (!trimmed) return DEFAULT_MIN_SIMILARITY;
-  const value = Number(trimmed);
-  if (!Number.isFinite(value) || value < 0 || value > 1) {
-    return DEFAULT_MIN_SIMILARITY;
-  }
-  return value;
+  return parseValidNumber(trimmed) ?? DEFAULT_MIN_SIMILARITY;
 }
 
 let warnedInvalidValue: string | null = null;
@@ -45,16 +48,14 @@ let warnedInvalidValue: string | null = null;
  */
 export function searchMinSimilarity(): number {
   const trimmed = process.env.SEARCH_MIN_SIMILARITY?.trim();
-  if (!trimmed) return DEFAULT_MIN_SIMILARITY;
-  const value = Number(trimmed);
-  if (!Number.isFinite(value) || value < 0 || value > 1) {
+  const value = parseMinSimilarity(trimmed);
+  if (trimmed && parseValidNumber(trimmed) === null) {
     if (warnedInvalidValue !== trimmed) {
       warnedInvalidValue = trimmed;
       console.warn(
         `Invalid SEARCH_MIN_SIMILARITY "${trimmed}" (expected 0..1); using default ${DEFAULT_MIN_SIMILARITY}.`,
       );
     }
-    return DEFAULT_MIN_SIMILARITY;
   }
   return value;
 }

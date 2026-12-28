@@ -90,10 +90,9 @@ describe('EventFilters', () => {
     expect(screen.getByLabelText('Search events')).toHaveValue('jazz');
   });
 
-  it('renders active chips for q/category/when/sort/organizer', () => {
+  it('renders active chips for category/when/sort/organizer without a query', () => {
     renderFilters({
       ...baseParams,
-      q: 'jazz',
       category: 'MUSIC',
       when: 'week',
       sort: 'newest',
@@ -101,10 +100,24 @@ describe('EventFilters', () => {
     });
     const musicBtn = screen.getByRole('button', { name: /^Music\d*$/ });
     expect(musicBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /Remove filter: “jazz”/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Remove filter: Next 7 days/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Remove filter: Sort: Newest/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Remove filter: One organizer/ })).toBeInTheDocument();
+  });
+
+  it('hides the sort control and sort chip while a query is active', () => {
+    renderFilters({
+      ...baseParams,
+      q: 'jazz',
+      sort: 'newest',
+    });
+    expect(screen.queryByLabelText('Sort by')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Remove filter: Sort:/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Remove filter: “jazz”/ }),
+    ).toBeInTheDocument();
   });
 
   it('navigates to the chip href when removing a chip', () => {
