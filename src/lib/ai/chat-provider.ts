@@ -42,7 +42,7 @@ async function geminiChat(
   messages: ChatMessage[],
   opts?: { json?: boolean; temperature?: number },
 ): Promise<string> {
-  const model = chatModelName()
+  const model = chatModelName().replace(/^models\/+/, '')
   const apiKey = requireEnv('GEMINI_API_KEY')
   const systemText = messages
     .filter((m) => m.role === 'system')

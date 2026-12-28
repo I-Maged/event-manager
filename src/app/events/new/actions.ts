@@ -91,7 +91,7 @@ export async function draftEventDescription(
 
   const result = await draftDescription(merged);
 
-  let model = 'unavailable';
+  let model = 'unconfigured';
   try {
     model = chatModelName();
   } catch {

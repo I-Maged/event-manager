@@ -65,7 +65,7 @@ export default async function EventsPage({
         await prisma.aIUsage.create({ data: { userId: myId!, feature: 'recommendations', model: embeddingModelName() } })
       }
     } catch {}
-  } else if (params.q) {
+  } else if ((nlFlag || nlFallback) && params.q) {
     const r = await semanticEventSearch(params, params.page, PAGE_SIZE)
     events = r.events
     total = r.total

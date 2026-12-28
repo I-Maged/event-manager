@@ -198,4 +198,38 @@ describe('OpenRouter embeddings fallback', () => {
       input: ['one', 'two'],
     });
   });
+
+  it('throws when an expected index is missing instead of returning a sparse result', async () => {
+    clearProviderEnv();
+    vi.stubEnv('EMBEDDING_PROVIDER', 'openrouter');
+    vi.stubEnv('OPENROUTER_API_KEY', 'or-secret');
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({ data: [{ index: 0, embedding: [1, 2] }] }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(embedTexts(['one', 'two'])).rejects.toThrow(
+      /OpenRouter embeddings returned an incomplete response/,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('throws on duplicate or out-of-range indices', async () => {
+    clearProviderEnv();
+    vi.stubEnv('EMBEDDING_PROVIDER', 'openrouter');
+    vi.stubEnv('OPENROUTER_API_KEY', 'or-secret');
+    const fetchMock = vi.fn(async () =>
+      jsonResponse({
+        data: [
+          { index: 0, embedding: [1, 2] },
+          { index: 0, embedding: [3, 4] },
+        ],
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(embedTexts(['one', 'two'])).rejects.toThrow(
+      /OpenRouter embeddings returned an incomplete response/,
+    );
+  });
 });

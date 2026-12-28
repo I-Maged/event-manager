@@ -61,14 +61,49 @@ function cloudflareErrorMessages(errors: unknown): string {
     .join('; ')
 }
 
+function validVector(vec: unknown): vec is number[] {
+  return (
+    Array.isArray(vec) &&
+    vec.length > 0 &&
+    vec.every((n) => typeof n === 'number' && Number.isFinite(n))
+  )
+}
+
 function validVectors(data: unknown, expected: number): data is number[][] {
   if (!Array.isArray(data) || data.length !== expected) return false
-  return data.every(
-    (vec) =>
-      Array.isArray(vec) &&
-      vec.length > 0 &&
-      vec.every((n) => typeof n === 'number' && Number.isFinite(n)),
-  )
+  return data.every(validVector)
+}
+
+function orderOpenRouterVectors(json: unknown, expected: number): number[][] {
+  const list =
+    json && typeof json === 'object' ? (json as { data?: unknown }).data : null
+  if (!Array.isArray(list) || list.length !== expected) {
+    throw new Error('OpenRouter embeddings returned an incomplete response.')
+  }
+  const out: number[][] = new Array(expected)
+  const seen = new Set<number>()
+  for (const item of list) {
+    if (!item || typeof item !== 'object') {
+      throw new Error('OpenRouter embeddings returned an incomplete response.')
+    }
+    const { index, embedding } = item as { index?: unknown; embedding?: unknown }
+    if (
+      typeof index !== 'number' ||
+      !Number.isInteger(index) ||
+      index < 0 ||
+      index >= expected ||
+      seen.has(index) ||
+      !validVector(embedding)
+    ) {
+      throw new Error('OpenRouter embeddings returned an incomplete response.')
+    }
+    seen.add(index)
+    out[index] = embedding
+  }
+  if (seen.size !== expected) {
+    throw new Error('OpenRouter embeddings returned an incomplete response.')
+  }
+  return out
 }
 
 async function cloudflareEmbedTexts(inputs: string[]): Promise<EmbeddingResult[]> {
@@ -146,14 +181,8 @@ async function openRouterEmbedTexts(inputs: string[]): Promise<EmbeddingResult[]
           `OpenRouter embeddings failed (${res.status}): ${text.slice(0, 300)}`,
         )
       }
-      const json = (await res.json()) as {
-        data: { embedding: number[]; index: number }[]
-      }
-      const out: number[][] = new Array(inputs.length)
-      for (const d of json.data ?? []) out[d.index] = d.embedding
-      if (!validVectors(out, inputs.length)) {
-        throw new Error('OpenRouter embeddings returned an incomplete response.')
-      }
+      const json: unknown = await res.json()
+      const out = orderOpenRouterVectors(json, inputs.length)
       return out.map((embedding) => ({ embedding, model }))
     } catch (err) {
       lastErr = err

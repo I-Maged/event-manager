@@ -7,7 +7,12 @@ type ParseOutcome = {
   calledProvider: boolean
 }
 
-const cache = new Map<string, ParseOutcome & { expires: number }>()
+type CachedParseOutcome = {
+  filters: ParsedFilters
+  interpreted: boolean
+}
+
+const cache = new Map<string, CachedParseOutcome & { expires: number }>()
 const TTL = 10 * 60 * 1000
 
 const SYSTEM = `You convert a natural-language event search query into structured filters.
@@ -32,7 +37,7 @@ export async function parseNaturalLanguageQueryDetailed(
     return {
       filters: cached.filters,
       interpreted: cached.interpreted,
-      calledProvider: cached.calledProvider,
+      calledProvider: false,
     }
   }
   let result: Omit<ParseOutcome, 'expires'> = {
@@ -40,9 +45,8 @@ export async function parseNaturalLanguageQueryDetailed(
     interpreted: false,
     calledProvider: false,
   }
-  let raw: string | null = null
   try {
-    raw = await chatComplete(
+    const raw = await chatComplete(
       [
         { role: 'system', content: SYSTEM },
         { role: 'user', content: trimmed },
@@ -65,14 +69,13 @@ export async function parseNaturalLanguageQueryDetailed(
     result = {
       filters: sanitizeFilters({ search: trimmed }),
       interpreted: false,
-      calledProvider: raw !== null,
+      calledProvider: false,
     }
   }
-  cache.set(trimmed, { ...result, expires: Date.now() + TTL })
+  cache.set(trimmed, {
+    filters: result.filters,
+    interpreted: result.interpreted,
+    expires: Date.now() + TTL,
+  })
   return result
-}
-
-export async function parseNaturalLanguageQuery(query: string): Promise<ParsedFilters> {
-  const { filters } = await parseNaturalLanguageQueryDetailed(query)
-  return filters
 }

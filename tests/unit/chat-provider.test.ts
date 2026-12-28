@@ -108,6 +108,27 @@ describe('Gemini chat provider', () => {
     });
   });
 
+  it('does not duplicate the models segment when LLM_MODEL already starts with models/', async () => {
+    clearProviderEnv();
+    vi.stubEnv('LLM_MODEL', 'models/gemini-test-model');
+    vi.stubEnv('GEMINI_API_KEY', 'gem-key');
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        candidates: [{ content: { parts: [{ text: 'ok' }] } }],
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      chatComplete([{ role: 'user', content: 'hello' }]),
+    ).resolves.toBe('ok');
+
+    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-test-model:generateContent',
+    );
+  });
+
   it('omits responseMimeType when JSON is not requested and maps assistant to model', async () => {
     clearProviderEnv();
     vi.stubEnv('LLM_MODEL', 'gemini-test-model');

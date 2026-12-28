@@ -334,6 +334,12 @@ dimensions and are not eligible for semantic matching: search over existing
 content is keyword-only. Newly embedded or updated rows carry model and
 dimensions immediately. This is the expected transition state, not a defect.
 
+Order 3 deployment requirements: before deploying, add a query-embedding cache
+and a rate limit on the semantic-search path. Each natural-language search with
+a query currently triggers an unauthenticated embedding provider call, so a
+debounced keystroke in the AI search box would become an unauthenticated
+provider call per keystroke until both controls are in place.
+
 ## Database and Migrations
 
 Application domain tables:
