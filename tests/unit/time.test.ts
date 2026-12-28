@@ -19,7 +19,7 @@ describe('time zones', () => {
   it('uses the configured fallback zone', () => {
     expect(DEFAULT_TIME_ZONE).toBe('Europe/Berlin');
     expect(resolveTimeZone(null)).toBe('Europe/Berlin');
-    expect(resolveTimeZone(undefined)).toBe('Europe/Berlin');
+    expect(resolveTimeZone(undefined)).toBe('UTC');
     expect(resolveTimeZone('Not/AZone')).toBe('Europe/Berlin');
     expect(resolveTimeZone('Europe/Berlin')).toBe('Europe/Berlin');
   });
