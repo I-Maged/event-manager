@@ -150,6 +150,15 @@ describe('shared limits', () => {
     });
     expect(RATE_LIMITS.commentDelete).toEqual({ limit: 30, windowMs: 60_000 });
     expect(RATE_LIMITS.checkIn).toEqual({ limit: 60, windowMs: 60_000 });
+    expect(RATE_LIMITS.commentSearch).toEqual({ limit: 30, windowMs: 60_000 });
+    expect(RATE_LIMITS.semanticSearch).toEqual({
+      limit: 60,
+      windowMs: 10 * 60_000,
+    });
+    // Comment search has its own scope and must not share posting's budget.
+    expect(RATE_LIMITS.commentSearch.limit).toBeGreaterThan(
+      RATE_LIMITS.comment.limit,
+    );
   });
 });
 

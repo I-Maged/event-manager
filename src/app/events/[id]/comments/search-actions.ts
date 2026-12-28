@@ -10,7 +10,7 @@ export async function searchComments(eventId: string, query: string) {
   const { data: session } = await auth.getSession()
   const userId = session?.user?.id ?? null
   if (userId) {
-    const limited = await enforceRateLimit('comment', userId)
+    const limited = await enforceRateLimit('commentSearch', userId)
     if (limited) return { ok: false as const, error: limited.error, comments: [] }
   }
   const trimmed = query.trim()

@@ -36,6 +36,10 @@ export default async function setup(): Promise<() => void> {
   process.env.LLM_PROVIDER = 'gemini';
   process.env.LLM_MODEL = 'gemini-http-test';
   process.env.GEMINI_API_KEY = 'http-test-key';
+  // Deterministic limiter subject: forwarded IPs are untrusted in tests.
+  process.env.VERCEL = '';
+  process.env.TRUST_PROXY_HEADERS = '';
+  process.env.SEARCH_MIN_SIMILARITY = '';
 
   const preloadPath = resolve(
     process.cwd(),
