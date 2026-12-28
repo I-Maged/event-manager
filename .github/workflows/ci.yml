@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Production build with placeholder environment
+        env:
+          APP_TIME_ZONE: Europe/Berlin
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
+          DATABASE_URL_UNPOOLED: postgresql://ci:ci@127.0.0.1:5432/ci
+          NEON_AUTH_BASE_URL: https://auth.ci.invalid/neondb/auth
+          NEON_AUTH_JWKS_URL: https://auth.ci.invalid/neondb/auth/.well-known/jwks.json
+          NEON_AUTH_COOKIE_SECRET: ci-only-not-a-secret-cookie-signing-placeholder
+        run: npm run build
+
+  # HTTP tests are omitted here because only AI provider calls are stubbed;
+  # roster setup still requires a real Neon Auth service. Leaving them out means
+  # CI does not yet prove that pages degrade instead of breaking under
+  # dependency failures. Restore this suite once Neon Auth can be stubbed.
+  db:
+    name: db
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg16
+        env:
+          POSTGRES_USER: event_manager
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+          POSTGRES_DB: event_manager_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U event_manager -d event_manager_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DB_ALLOW: '1'
+      TEST_DB_TARGET: local-postgres
+      APP_TIME_ZONE: Europe/Berlin
+      DATABASE_URL: postgresql://event_manager:ci-only-not-a-secret@127.0.0.1:5432/event_manager_test
+      DATABASE_URL_UNPOOLED: postgresql://event_manager:ci-only-not-a-secret@127.0.0.1:5432/event_manager_test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx prisma migrate deploy
+      - run: npm run test:db
