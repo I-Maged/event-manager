@@ -2,6 +2,8 @@
 // NODE_OPTIONS by tests/http/global-setup.ts and intercepts only the configured
 // AI provider hosts, so HTTP tests exercise the real page/provider code without
 // network calls or a production test backdoor.
+// Loaded through NODE_OPTIONS --require, which requires CommonJS.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const fs = require('node:fs');
 
 const configPath = process.env.TEST_AI_STUB_CONFIG;
