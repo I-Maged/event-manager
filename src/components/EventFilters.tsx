@@ -90,7 +90,7 @@ export function EventFilters({ params, categoryCounts, organizerName }: Props) {
       className="card p-4 space-y-4"
       data-pending={isPending ? '' : undefined}
     >
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <div>
           <label htmlFor="event-when" className="sr-only">
             When
@@ -140,9 +140,7 @@ export function EventFilters({ params, categoryCounts, organizerName }: Props) {
             </select>
           </div>
         )}
-      </div>
 
-      <div className="flex flex-wrap gap-2">
         {EVENT_CATEGORIES.map((category) => {
           const active = params.category === category.value;
           return (
