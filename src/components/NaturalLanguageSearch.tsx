@@ -41,7 +41,7 @@ export function NaturalLanguageSearch() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Describe what you're looking for…"
-        className="input flex-1"
+        className="input-field flex-1"
         aria-label="Natural language search"
       />
       <button type="submit" className="btn-primary" disabled={pending || !query.trim()}>

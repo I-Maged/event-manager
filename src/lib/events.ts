@@ -677,22 +677,3 @@ export function resolveOrganizerName(user: {
   }
   return null;
 }
-
-const ORGANIZER_ACCENTS = [
-  'organizer-accent-0',
-  'organizer-accent-1',
-  'organizer-accent-2',
-  'organizer-accent-3',
-  'organizer-accent-4',
-  'organizer-accent-5',
-] as const;
-
-/** Deterministic accent class per organizer (FNV-1a hash of the user id). */
-export function organizerAccentClass(userId: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < userId.length; i++) {
-    hash ^= userId.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return ORGANIZER_ACCENTS[Math.abs(hash) % ORGANIZER_ACCENTS.length];
-}

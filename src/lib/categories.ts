@@ -26,6 +26,25 @@ export const EVENT_CATEGORIES: CategoryOption[] = [
 /** Fallback used when no category is supplied (matches the schema default). */
 export const DEFAULT_CATEGORY: EventCategory = 'OTHER';
 
+/** Left-border accent color for each category's event cards. */
+const CATEGORY_ACCENTS: Record<EventCategory, string> = {
+  MUSIC: 'border-l-emerald-500',
+  SPORTS: 'border-l-orange-500',
+  TECH: 'border-l-cyan-500',
+  ARTS: 'border-l-fuchsia-500',
+  FOOD: 'border-l-rose-500',
+  WELLNESS: 'border-l-blue-500',
+  COMMUNITY: 'border-l-amber-500',
+  BUSINESS: 'border-l-indigo-500',
+  EDUCATION: 'border-l-teal-500',
+  OTHER: 'border-l-stone-500',
+};
+
+/** Tailwind classes for a category's left-border card accent. */
+export function categoryAccentClass(value: EventCategory): string {
+  return `border-l-4 ${CATEGORY_ACCENTS[value]}`;
+}
+
 const CATEGORY_VALUES = new Set<string>(
   EVENT_CATEGORIES.map((category) => category.value),
 );

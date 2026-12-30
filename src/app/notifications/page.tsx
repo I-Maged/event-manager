@@ -10,12 +10,13 @@ import {
   getUnreadCount,
 } from '@/lib/notifications';
 import { formatEventDate } from '@/lib/time';
+import { pageTitle } from '@/lib/site';
 import type { NotificationType } from '@/generated/prisma';
 import { MarkAllReadButton, MarkReadButton } from './NotificationButtons';
 import { UpcomingWidget } from './UpcomingWidget';
 
 export const metadata = {
-  title: 'Notifications | EventPlanner',
+  title: pageTitle('Notifications'),
 };
 
 // Session-gated: render on demand.

@@ -8,16 +8,21 @@ import {
   getCalendarEnd,
   googleCalendarUrl,
 } from '@/lib/calendar';
-import { categoryLabel, EVENT_CATEGORIES, isEventCategory } from '@/lib/categories';
+import {
+  categoryAccentClass,
+  categoryLabel,
+  EVENT_CATEGORIES,
+  isEventCategory,
+} from '@/lib/categories';
 import { MAX_COMMENT_LENGTH } from '@/lib/comments';
 import {
-  organizerAccentClass,
   resolveOrganizerName,
   spotsLeft,
   startsInLabel,
 } from '@/lib/events';
 import { newInviteToken } from '@/lib/invite';
 import { RATE_LIMIT_MESSAGE, RATE_LIMITS } from '@/lib/rate-limit';
+import { APP_TITLE, pageTitle } from '@/lib/site';
 
 const event = {
   id: 'evt_1',
@@ -52,16 +57,27 @@ describe('resolveOrganizerName', () => {
   });
 });
 
-describe('organizerAccentClass', () => {
-  it('is deterministic and always a known accent', () => {
-    const known = new Set(
-      Array.from({ length: 6 }, (_, i) => `organizer-accent-${i}`),
+describe('site title', () => {
+  it('exposes the application title and formats page titles', () => {
+    expect(APP_TITLE).toBe('Event MANAGER');
+    expect(pageTitle('Browse events')).toBe('Browse events | Event MANAGER');
+  });
+});
+
+describe('categoryAccentClass', () => {
+  it('gives every category a unique left-border accent', () => {
+    const accents = EVENT_CATEGORIES.map((category) =>
+      categoryAccentClass(category.value),
     );
-    for (const id of ['user-1', 'user-2', '', 'üñî-code']) {
-      const first = organizerAccentClass(id);
-      expect(first).toBe(organizerAccentClass(id));
-      expect(known.has(first)).toBe(true);
+    expect(new Set(accents).size).toBe(EVENT_CATEGORIES.length);
+    for (const accent of accents) {
+      expect(accent).toMatch(/^border-l-4 border-l-/);
     }
+  });
+
+  it('maps the example categories to green and blue', () => {
+    expect(categoryAccentClass('MUSIC')).toContain('border-l-emerald-500');
+    expect(categoryAccentClass('WELLNESS')).toContain('border-l-blue-500');
   });
 });
 
@@ -207,6 +223,7 @@ describe('calendar output', () => {
     expect(ics.endsWith('END:VCALENDAR')).toBe(true);
     expect(ics).toContain('\r\n');
     expect(ics).not.toMatch(/[^\r]\n/);
+    expect(ics).toContain('PRODID:-//Event MANAGER//EN');
     expect(ics).toContain('UID:evt_1@events.example.com');
     expect(ics).toContain('DTSTAMP:20261001T000000Z');
     expect(ics).toContain('DTSTART:20261020T180000Z');

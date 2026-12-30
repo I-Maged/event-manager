@@ -25,9 +25,10 @@ import {
   enforceRateLimit,
 } from '@/lib/rate-limit';
 import { prisma } from '@/db';
+import { pageTitle } from '@/lib/site';
 
 export const metadata = {
-  title: 'Browse events | EventPlanner',
+  title: pageTitle('Browse events'),
 };
 
 // Auth-gated counts and frequently-changing RSVP data: render on demand.
@@ -115,14 +116,16 @@ export default async function EventsPage({
       <div className="flex gap-2">
         <Link
           href="/events"
-          className={`btn-secondary text-sm ${view === 'browse' ? 'ring-2 ring-primary' : ''}`}
+          aria-current={view === 'browse' ? 'page' : undefined}
+          className={`${view === 'browse' ? 'btn-primary' : 'btn-secondary'} text-sm`}
         >
           Browse
         </Link>
         {myId ? (
           <Link
             href="/events?view=recommended"
-            className={`btn-secondary text-sm ${view === 'recommended' ? 'ring-2 ring-primary' : ''}`}
+            aria-current={view === 'recommended' ? 'page' : undefined}
+            className={`${view === 'recommended' ? 'btn-primary' : 'btn-secondary'} text-sm`}
           >
             For you
           </Link>

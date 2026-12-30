@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { auth } from '@/lib/auth/server';
 import { getEventByInviteToken } from '@/lib/events';
 import { formatEventDate } from '@/lib/time';
+import { pageTitle } from '@/lib/site';
 import { AcceptInviteButton } from './AcceptInviteButton';
 
 // Invite acceptance is session-gated: render on demand.
@@ -11,7 +12,7 @@ export const instant = false;
 
 export async function generateMetadata() {
   // Never leak private event titles to metadata/crawlers.
-  return { title: 'Event invite | EventPlanner' };
+  return { title: pageTitle('Event invite') };
 }
 
 export default async function InvitePage({

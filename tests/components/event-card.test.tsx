@@ -4,7 +4,6 @@ import type { Event } from '@/generated/prisma';
 
 vi.mock('@/lib/events', () => ({
   spotsLeft: () => null,
-  organizerAccentClass: () => '',
 }));
 
 vi.mock('next/link', () => {
@@ -61,5 +60,22 @@ describe('EventCard public embedding state', () => {
     expect(container.textContent).toContain('cap 20');
     expect(container.textContent).not.toContain('embedding pending');
     expect(container.textContent).not.toMatch(/embedding/i);
+  });
+
+  it('uses the category accent color on the card', () => {
+    const { container } = render(
+      <ul>
+        <EventCard
+          event={makeEvent({ category: 'MUSIC' })}
+          going={3}
+          isMine={false}
+        />
+      </ul>,
+    );
+
+    expect(container.querySelector('li')).toHaveClass(
+      'border-l-4',
+      'border-l-emerald-500',
+    );
   });
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { APP_TITLE } from "@/lib/site";
 import { NavbarAuthClient } from "./NavbarAuthClient";
 import { NavbarSessionLinks } from "./NavbarSessionLinks";
 import { NavbarShell } from "./NavbarShell";
@@ -15,7 +16,7 @@ const Navbar = () => {
               href="/"
               className="min-w-0 truncate text-primary text-xl font-bold"
             >
-              EventPlanner
+              {APP_TITLE}
             </Link>
           }
           auth={
