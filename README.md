@@ -49,8 +49,7 @@ Postgres with pgvector, Neon Auth, Vitest and Playwright.
 
 ## Run it locally
 
-Fill `.env` using the
-[environment variable list](docs/operations.md#environment-variables).
+Copy .env.example to .env, then fill it using the [environment variable list](docs/operations.md#environment-variables).
 
 ```bash
 npm install
