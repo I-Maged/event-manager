@@ -2,10 +2,11 @@ import { notFound, redirect } from 'next/navigation';
 import { auth } from '@/lib/auth/server';
 import { getEventById } from '@/lib/events';
 import { resolveTimeZone, toDatetimeLocalValue } from '@/lib/time';
+import { pageTitle } from '@/lib/site';
 import { EditEventForm } from './EditEventForm';
 
 export const metadata = {
-  title: 'Edit event | EventPlanner',
+  title: pageTitle('Edit event'),
 };
 
 // Organizer check requires the session: render on demand.

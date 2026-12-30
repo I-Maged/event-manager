@@ -6,7 +6,24 @@ import type { EventCategory } from '../src/generated/prisma'
  * the future-only browse listing.
  */
 export const DEMO_ORGANIZER_ID = 'seed-demo-organizer'
-export const DEMO_ORGANIZER_NAME = 'Demo organizer (seeded)'
+export const DEMO_ORGANIZER_NAME = 'Kultur Collective Berlin'
+
+/** Synthetic attendee identities reserved for seeded demo RSVPs. */
+export type DemoAttendee = {
+  id: string
+  name: string
+}
+
+export const DEMO_ATTENDEES: DemoAttendee[] = [
+  { id: 'seed-demo-attendee-1', name: 'Mara Lindner' },
+  { id: 'seed-demo-attendee-2', name: 'Jonas Weber' },
+  { id: 'seed-demo-attendee-3', name: 'Aylin Demir' },
+  { id: 'seed-demo-attendee-4', name: 'Felix Braun' },
+  { id: 'seed-demo-attendee-5', name: 'Sofia Rossi' },
+  { id: 'seed-demo-attendee-6', name: 'Noah Fischer' },
+  { id: 'seed-demo-attendee-7', name: 'Leila Haddad' },
+  { id: 'seed-demo-attendee-8', name: 'Tobias Krüger' },
+]
 
 export type DemoEventSeed = {
   title: string
@@ -14,6 +31,8 @@ export type DemoEventSeed = {
   category: EventCategory
   location: string
   maxAttendees: number | null
+  /** Number of synthetic attendees marked GOING (1..DEMO_ATTENDEES.length). */
+  goingCount: number
   /** Calendar days from the current day in APP_TIME_ZONE. */
   dayOffset: number
   hour: number
@@ -28,6 +47,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'MUSIC',
     location: 'Kulturhaus K9, Kinzigstraße 9, 10247 Berlin',
     maxAttendees: 120,
+    goingCount: 7,
     dayOffset: 5,
     hour: 19,
     minute: 30,
@@ -39,6 +59,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'TECH',
     location: 'Factory Berlin Görlitzer Park, Lohmühlenstraße 65, 12435 Berlin',
     maxAttendees: 90,
+    goingCount: 4,
     dayOffset: 9,
     hour: 18,
     minute: 0,
@@ -50,6 +71,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'FOOD',
     location: 'Markthalle Neun, Eisenbahnstraße 42/43, 10997 Berlin',
     maxAttendees: 40,
+    goingCount: 6,
     dayOffset: 13,
     hour: 19,
     minute: 0,
@@ -61,6 +83,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'ARTS',
     location: 'Kunstquartier Bethanien, Mariannenplatz 2, 10997 Berlin',
     maxAttendees: 25,
+    goingCount: 2,
     dayOffset: 17,
     hour: 18,
     minute: 30,
@@ -72,6 +95,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'WELLNESS',
     location: 'Volkspark Friedrichshain, Am Friedrichshain, 10407 Berlin',
     maxAttendees: 30,
+    goingCount: 5,
     dayOffset: 21,
     hour: 10,
     minute: 0,
@@ -83,6 +107,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'COMMUNITY',
     location: 'Stadtteilbibliothek Pankow, Breite Straße 41, 13187 Berlin',
     maxAttendees: 60,
+    goingCount: 3,
     dayOffset: 26,
     hour: 14,
     minute: 0,
@@ -94,6 +119,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'BUSINESS',
     location: 'Impact Hub Berlin, Rollbergstraße 28A, 12053 Berlin',
     maxAttendees: 45,
+    goingCount: 2,
     dayOffset: 32,
     hour: 8,
     minute: 30,
@@ -106,6 +132,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     location:
       'Technische Universität Berlin, Campus Charlottenburg, Straße des 17. Juni 135, 10623 Berlin',
     maxAttendees: 35,
+    goingCount: 8,
     dayOffset: 39,
     hour: 17,
     minute: 30,
@@ -117,6 +144,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'SPORTS',
     location: 'Treptower Park, S-Bhf Treptower Park, 12435 Berlin',
     maxAttendees: 50,
+    goingCount: 4,
     dayOffset: 47,
     hour: 9,
     minute: 0,
@@ -128,6 +156,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'OTHER',
     location: 'Brettspielcafé Würfel & Zucker, Görlitzer Straße 49, 10997 Berlin',
     maxAttendees: 36,
+    goingCount: 6,
     dayOffset: 55,
     hour: 18,
     minute: 30,
@@ -140,6 +169,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     location:
       'Kaiser-Wilhelm-Gedächtniskirche, Breitscheidplatz, 10789 Berlin',
     maxAttendees: 200,
+    goingCount: 5,
     dayOffset: 68,
     hour: 19,
     minute: 30,
@@ -151,6 +181,7 @@ export const DEMO_EVENTS: DemoEventSeed[] = [
     category: 'FOOD',
     location: 'Kochwerkstatt Kreuzberg, Oranienstraße 184, 10999 Berlin',
     maxAttendees: 24,
+    goingCount: 3,
     dayOffset: 82,
     hour: 18,
     minute: 0,

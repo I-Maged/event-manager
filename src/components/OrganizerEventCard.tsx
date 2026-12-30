@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CalendarLinks } from '@/components/CalendarLinks';
-import { categoryLabel } from '@/lib/categories';
+import { categoryColorClass, categoryLabel } from '@/lib/categories';
 import { categoryFilterHref } from '@/lib/discovery';
 import { type OrganizerEventStats } from '@/lib/events';
 import { formatEventDate } from '@/lib/time';
@@ -41,7 +41,7 @@ export function OrganizerEventCard({ row }: Props) {
       <div className="flex items-center gap-2 flex-wrap">
         <Link
           href={categoryFilterHref(event.category)}
-          className="badge-organizer hover:underline"
+          className={`badge-organizer ${categoryColorClass(event.category)} hover:underline`}
         >
           {categoryLabel(event.category)}
         </Link>

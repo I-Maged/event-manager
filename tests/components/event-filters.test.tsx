@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { EventFilters } from '@/components/EventFilters';
 import { EVENT_CATEGORIES } from '@/lib/categories';
@@ -71,23 +71,18 @@ describe('EventFilters', () => {
     expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('sort=newest'));
   });
 
-  it('debounces search before navigating (fake timers)', async () => {
-    vi.useFakeTimers();
+  it('renders no search input (the single search field lives above the filters)', () => {
     renderFilters();
-    fireEvent.input(screen.getByLabelText('Search events'), {
-      target: { value: 'jazz' },
-    });
-    expect(mockPush).not.toHaveBeenCalled();
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
-    expect(mockPush).toHaveBeenCalledWith(expect.stringContaining('q=jazz'));
-    vi.useRealTimers();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Search events')).not.toBeInTheDocument();
   });
 
-  it('resyncs the search input when the URL-provided query changes', () => {
-    renderFilters({ ...baseParams, q: 'jazz' });
-    expect(screen.getByLabelText('Search events')).toHaveValue('jazz');
+  it('uses the category hue on idle and active category chips', () => {
+    renderFilters({ ...baseParams, category: 'MUSIC' });
+    const musicBtn = screen.getByRole('button', { name: /^Music\d*$/ });
+    expect(musicBtn).toHaveClass('bg-emerald-700', 'text-white');
+    const foodBtn = screen.getByRole('button', { name: /^Food & Drink\d*$/ });
+    expect(foodBtn).toHaveClass('bg-rose-50', 'text-rose-800');
   });
 
   it('renders active chips for category/when/sort/organizer without a query', () => {

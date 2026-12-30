@@ -8,16 +8,21 @@ import {
   getCalendarEnd,
   googleCalendarUrl,
 } from '@/lib/calendar';
-import { categoryLabel, EVENT_CATEGORIES, isEventCategory } from '@/lib/categories';
+import {
+  categoryColorClass,
+  categoryLabel,
+  EVENT_CATEGORIES,
+  isEventCategory,
+} from '@/lib/categories';
 import { MAX_COMMENT_LENGTH } from '@/lib/comments';
 import {
-  organizerAccentClass,
   resolveOrganizerName,
   spotsLeft,
   startsInLabel,
 } from '@/lib/events';
 import { newInviteToken } from '@/lib/invite';
 import { RATE_LIMIT_MESSAGE, RATE_LIMITS } from '@/lib/rate-limit';
+import { APP_TITLE, pageTitle } from '@/lib/site';
 
 const event = {
   id: 'evt_1',
@@ -52,16 +57,42 @@ describe('resolveOrganizerName', () => {
   });
 });
 
-describe('organizerAccentClass', () => {
-  it('is deterministic and always a known accent', () => {
-    const known = new Set(
-      Array.from({ length: 6 }, (_, i) => `organizer-accent-${i}`),
+describe('site title', () => {
+  it('exposes the application title and formats page titles', () => {
+    expect(APP_TITLE).toBe('Event Manager');
+    expect(pageTitle('Browse events')).toBe('Browse events | Event Manager');
+  });
+});
+
+describe('categoryColorClass', () => {
+  it('gives every category a unique soft tint for idle badges and chips', () => {
+    const idle = EVENT_CATEGORIES.map((category) =>
+      categoryColorClass(category.value),
     );
-    for (const id of ['user-1', 'user-2', '', 'üñî-code']) {
-      const first = organizerAccentClass(id);
-      expect(first).toBe(organizerAccentClass(id));
-      expect(known.has(first)).toBe(true);
+    expect(new Set(idle).size).toBe(EVENT_CATEGORIES.length);
+    for (const tone of idle) {
+      expect(tone).toMatch(/^border-\w+-200 bg-\w+-50 text-\w+-800/);
+      expect(tone).not.toContain('border-l-');
     }
+  });
+
+  it('gives every category a distinct solid active-chip tone with white text', () => {
+    const active = EVENT_CATEGORIES.map((category) =>
+      categoryColorClass(category.value, true),
+    );
+    expect(new Set(active).size).toBe(EVENT_CATEGORIES.length);
+    for (const tone of active) {
+      expect(tone).toContain('bg-');
+      expect(tone).toContain('-700');
+      expect(tone).toContain('text-white');
+    }
+  });
+
+  it('maps the example categories to emerald and blue', () => {
+    expect(categoryColorClass('MUSIC')).toContain('border-emerald-200');
+    expect(categoryColorClass('MUSIC')).toContain('bg-emerald-50');
+    expect(categoryColorClass('MUSIC')).toContain('text-emerald-800');
+    expect(categoryColorClass('WELLNESS', true)).toContain('bg-blue-700');
   });
 });
 
@@ -207,6 +238,7 @@ describe('calendar output', () => {
     expect(ics.endsWith('END:VCALENDAR')).toBe(true);
     expect(ics).toContain('\r\n');
     expect(ics).not.toMatch(/[^\r]\n/);
+    expect(ics).toContain('PRODID:-//Event Manager//EN');
     expect(ics).toContain('UID:evt_1@events.example.com');
     expect(ics).toContain('DTSTAMP:20261001T000000Z');
     expect(ics).toContain('DTSTART:20261020T180000Z');

@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import type { Event } from '@/generated/prisma';
-import { categoryLabel } from '@/lib/categories';
+import { categoryColorClass, categoryLabel } from '@/lib/categories';
 import { categoryFilterHref } from '@/lib/discovery';
 import { formatEventDate } from '@/lib/time';
-import { organizerAccentClass, spotsLeft } from '@/lib/events';
+import { spotsLeft } from '@/lib/events';
 
 type Props = {
   event: Event;
@@ -16,9 +16,7 @@ export function EventCard({ event, going, isMine }: Props) {
   const left = spotsLeft(event, going);
 
   return (
-    <li
-      className={`card p-6 space-y-2 ${isMine ? 'own-event-accent' : organizerAccentClass(event.userId)}`}
-    >
+    <li className="card p-6 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <Link
           href={`/events/${event.id}`}
@@ -35,7 +33,7 @@ export function EventCard({ event, going, isMine }: Props) {
       <div className="flex items-center gap-2 flex-wrap">
         <Link
           href={categoryFilterHref(event.category)}
-          className="badge-organizer hover:underline"
+          className={`badge-organizer ${categoryColorClass(event.category)} hover:underline`}
         >
           {categoryLabel(event.category)}
         </Link>

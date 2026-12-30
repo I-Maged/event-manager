@@ -10,11 +10,12 @@ import {
   type RawSearchParams,
 } from '@/lib/discovery';
 import { categoryLabel } from '@/lib/categories';
+import { pageTitle } from '@/lib/site';
 import { DashboardFilters } from '@/components/DashboardFilters';
 import { OrganizerEventCard } from '@/components/OrganizerEventCard';
 
 export const metadata = {
-  title: 'My events | EventPlanner',
+  title: pageTitle('My events'),
 };
 
 // Session-gated + live RSVP counts: render on demand.

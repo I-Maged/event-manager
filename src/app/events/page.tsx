@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth/server';
+import { BrowseSearch } from '@/components/BrowseSearch';
 import { EventCard } from '@/components/EventCard';
 import { EventFilters } from '@/components/EventFilters';
-import { NaturalLanguageSearch } from '@/components/NaturalLanguageSearch';
 import { Pagination } from '@/components/Pagination';
 import {
   hasNarrowingFilters,
@@ -25,9 +25,10 @@ import {
   enforceRateLimit,
 } from '@/lib/rate-limit';
 import { prisma } from '@/db';
+import { pageTitle } from '@/lib/site';
 
 export const metadata = {
-  title: 'Browse events | EventPlanner',
+  title: pageTitle('Browse events'),
 };
 
 // Auth-gated counts and frequently-changing RSVP data: render on demand.
@@ -43,6 +44,7 @@ export default async function EventsPage({
   const view = (Array.isArray(raw.view) ? raw.view[0] : raw.view) === 'recommended' ? 'recommended' : 'browse'
   const nlFlag = (Array.isArray(raw.nl) ? raw.nl[0] : raw.nl) === '1'
   const nlFallback = (Array.isArray(raw.nlFallback) ? raw.nlFallback[0] : raw.nlFallback) === '1'
+  const aiMode = nlFlag || nlFallback
 
   const { data: session } = await auth.getSession()
   const myId = session?.user?.id ?? null
@@ -110,24 +112,26 @@ export default async function EventsPage({
         </Link>
       </div>
 
-      <NaturalLanguageSearch />
+      <BrowseSearch params={params} aiMode={aiMode} />
 
-      <div className="flex gap-2">
-        <Link
-          href="/events"
-          className={`btn-secondary text-sm ${view === 'browse' ? 'ring-2 ring-primary' : ''}`}
-        >
-          Browse
-        </Link>
-        {myId ? (
+      {myId ? (
+        <div className="flex gap-2">
+          <Link
+            href="/events"
+            aria-current={view === 'browse' ? 'page' : undefined}
+            className={`${view === 'browse' ? 'btn-primary' : 'btn-secondary'} text-sm`}
+          >
+            Browse
+          </Link>
           <Link
             href="/events?view=recommended"
-            className={`btn-secondary text-sm ${view === 'recommended' ? 'ring-2 ring-primary' : ''}`}
+            aria-current={view === 'recommended' ? 'page' : undefined}
+            className={`${view === 'recommended' ? 'btn-primary' : 'btn-secondary'} text-sm`}
           >
             For you
           </Link>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {nlFlag && !nlFallback && params.q && (
         <div className="card p-3 text-sm text-muted">

@@ -1,4 +1,5 @@
 import type { Event } from '@/generated/prisma';
+import { APP_TITLE } from '@/lib/site';
 
 export type CalendarEventInput = Pick<
   Event,
@@ -58,7 +59,7 @@ export function buildIcs(
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//EventPlanner//EN',
+    `PRODID:-//${APP_TITLE}//EN`,
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${event.id}@${host}`,

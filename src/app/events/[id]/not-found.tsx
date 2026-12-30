@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
+import { pageTitle } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'Event not found | EventPlanner',
+  title: pageTitle('Event not found'),
 };
 
 /**

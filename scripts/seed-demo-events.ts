@@ -7,9 +7,11 @@
  * Refuses to write until requireProbeTarget confirms the target explicitly.
  *
  * Idempotent: rows are keyed by fixed title + the seed organizer id. Existing
- * future rows are left alone, expired rows are re-dated to their rolling
- * offset, and rows without a current-provider embedding are re-embedded.
- * Embeddings go through the same provider path as the app.
+ * future rows keep their date, expired rows are re-dated to their rolling
+ * offset, and rows without a current-provider embedding (or with the old
+ * organizer name) are re-embedded and renamed together. Embeddings go through
+ * the same provider path as the app. Synthetic attendee RSVPs are upserted on
+ * the seeded events without touching real users or other events.
  */
 import 'dotenv/config'
 import { prisma } from '../src/db'
@@ -27,9 +29,11 @@ import {
   zonedTimeToUtc,
 } from '../src/lib/time'
 import {
+  DEMO_ATTENDEES,
   DEMO_EVENTS,
   DEMO_ORGANIZER_ID,
   DEMO_ORGANIZER_NAME,
+  type DemoAttendee,
   type DemoEventSeed,
 } from './demo-events.data'
 import {
@@ -46,6 +50,7 @@ type ExistingRow = {
   title: string
   date: Date
   timeZone: string | null
+  organizerName: string | null
   embeddingModel: string | null
   embeddingDimensions: number | null
   hasEmbedding: boolean
@@ -56,6 +61,14 @@ type PendingRow = {
   def: DemoEventSeed
   date: Date
   existingId?: string
+  rename?: boolean
+}
+
+type AttendanceSummary = {
+  attendees: number
+  written: number
+  removed: number
+  skippedEvents: number
 }
 
 function pad(n: number): string {
@@ -74,6 +87,19 @@ function seedDate(def: DemoEventSeed, now: Date, timeZone: string): Date {
 
 function validateSeedDefinitions(): string[] {
   const errors: string[] = []
+  if (DEMO_ATTENDEES.length === 0) {
+    errors.push('DEMO_ATTENDEES must not be empty')
+  }
+  const attendeeIds = new Set<string>()
+  for (const attendee of DEMO_ATTENDEES) {
+    if (!attendee.id.trim() || attendeeIds.has(attendee.id)) {
+      errors.push(`invalid or duplicate attendee id: "${attendee.id}"`)
+    }
+    attendeeIds.add(attendee.id)
+    if (!attendee.name.trim()) {
+      errors.push(`invalid attendee name for: "${attendee.id}"`)
+    }
+  }
   const titles = new Set<string>()
   for (const def of DEMO_EVENTS) {
     if (titles.has(def.title)) errors.push(`duplicate seed title: ${def.title}`)
@@ -84,6 +110,16 @@ function validateSeedDefinitions(): string[] {
     if (def.title.trim() !== def.title || def.title.length === 0) {
       errors.push(`invalid title: "${def.title}"`)
     }
+    if (
+      !Number.isInteger(def.goingCount) ||
+      def.goingCount < 1 ||
+      def.goingCount > DEMO_ATTENDEES.length
+    ) {
+      errors.push(`invalid goingCount for: ${def.title}`)
+    }
+    if (def.maxAttendees != null && def.goingCount > def.maxAttendees) {
+      errors.push(`goingCount exceeds maxAttendees for: ${def.title}`)
+    }
   }
   return errors
 }
@@ -93,8 +129,8 @@ async function insertEvent(
   date: Date,
   timeZone: string,
   result: EmbeddingResult,
-): Promise<void> {
-  await prisma.$queryRaw`
+): Promise<string> {
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
     INSERT INTO "Event" (
       "id", "title", "description", "date", "timeZone", "location",
       "maxAttendees", "isPublic", "category", "createdAt", "updatedAt",
@@ -111,6 +147,7 @@ async function insertEvent(
     )
     RETURNING "id"
   `
+  return rows[0].id
 }
 
 async function refreshEmbedding(
@@ -123,9 +160,83 @@ async function refreshEmbedding(
         "embeddedAt" = NOW(),
         "embeddingModel" = ${result.model},
         "embeddingDimensions" = ${result.embedding.length},
+        "organizerName" = ${DEMO_ORGANIZER_NAME},
         "updatedAt" = NOW()
     WHERE "id" = ${id}
   `
+}
+
+/**
+ * Upsert the deterministic synthetic attendee RSVPs. Each event takes a
+ * rotating slice of DEMO_ATTENDEES sized by its goingCount. Only rows for the
+ * reserved synthetic ids and seeded event ids are ever read or written.
+ */
+async function seedAttendance(
+  eventIdByTitle: Map<string, string>,
+): Promise<AttendanceSummary> {
+  const desired: { attendee: DemoAttendee; eventId: string }[] = []
+  let skippedEvents = 0
+
+  DEMO_EVENTS.forEach((def, index) => {
+    const eventId = eventIdByTitle.get(def.title)
+    if (!eventId) {
+      skippedEvents++
+      return
+    }
+    for (let offset = 0; offset < def.goingCount; offset++) {
+      const attendee =
+        DEMO_ATTENDEES[(index + offset) % DEMO_ATTENDEES.length]
+      desired.push({ attendee, eventId })
+    }
+  })
+
+  const syntheticIds = DEMO_ATTENDEES.map((attendee) => attendee.id)
+  const eventIds = [...new Set(desired.map((row) => row.eventId))]
+
+  let removed = 0
+  if (eventIds.length > 0) {
+    const existing = await prisma.rSVP.findMany({
+      where: { eventId: { in: eventIds }, userId: { in: syntheticIds } },
+      select: { id: true, eventId: true, userId: true },
+    })
+    const desiredKeys = new Set(
+      desired.map((row) => `${row.attendee.id}:${row.eventId}`),
+    )
+    const staleIds = existing
+      .filter((row) => !desiredKeys.has(`${row.userId}:${row.eventId}`))
+      .map((row) => row.id)
+    if (staleIds.length > 0) {
+      const result = await prisma.rSVP.deleteMany({
+        where: { id: { in: staleIds }, userId: { in: syntheticIds } },
+      })
+      removed = result.count
+    }
+  }
+
+  let written = 0
+  for (const { attendee, eventId } of desired) {
+    await prisma.rSVP.upsert({
+      where: { userId_eventId: { userId: attendee.id, eventId } },
+      create: {
+        userId: attendee.id,
+        eventId,
+        status: 'GOING',
+        attendeeName: attendee.name,
+      },
+      update: {
+        status: 'GOING',
+        attendeeName: attendee.name,
+      },
+    })
+    written++
+  }
+
+  return {
+    attendees: DEMO_ATTENDEES.length,
+    written,
+    removed,
+    skippedEvents,
+  }
 }
 
 async function main(): Promise<void> {
@@ -154,20 +265,25 @@ async function main(): Promise<void> {
   )
 
   const existingRows = await prisma.$queryRaw<ExistingRow[]>`
-    SELECT "id", "title", "date", "timeZone", "embeddingModel",
+    SELECT "id", "title", "date", "timeZone", "organizerName", "embeddingModel",
            "embeddingDimensions", ("embedding" IS NOT NULL) AS "hasEmbedding"
     FROM "Event"
     WHERE "userId" = ${DEMO_ORGANIZER_ID}
     ORDER BY "createdAt"
   `
   const existingByTitle = new Map<string, ExistingRow>()
+  const eventIdByTitle = new Map<string, string>()
   for (const row of existingRows) {
-    if (!existingByTitle.has(row.title)) existingByTitle.set(row.title, row)
+    if (!existingByTitle.has(row.title)) {
+      existingByTitle.set(row.title, row)
+      eventIdByTitle.set(row.title, row.id)
+    }
   }
 
   let added = 0
   let redated = 0
   let refreshed = 0
+  let renamed = 0
   let skipped = 0
   let failed = 0
   let handled = 0
@@ -197,12 +313,14 @@ async function main(): Promise<void> {
       existing.hasEmbedding &&
       existing.embeddingDimensions != null &&
       existing.embeddingModel === configuredModel
-    if (!embeddingCurrent) {
+    const organizerCurrent = existing.organizerName === DEMO_ORGANIZER_NAME
+    if (!embeddingCurrent || !organizerCurrent) {
       pending.push({
         kind: 'refresh',
         def,
         date: targetDate,
         existingId: existing.id,
+        rename: !organizerCurrent,
       })
     } else {
       handled++
@@ -262,12 +380,14 @@ async function main(): Promise<void> {
       }
       try {
         if (task.kind === 'add') {
-          await insertEvent(task.def, task.date, timeZone, result)
+          const newId = await insertEvent(task.def, task.date, timeZone, result)
+          eventIdByTitle.set(task.def.title, newId)
           added++
           handled++
         } else if (task.existingId) {
           await refreshEmbedding(task.existingId, result)
           refreshed++
+          if (task.rename) renamed++
           handled++
         }
       } catch (error) {
@@ -283,12 +403,19 @@ async function main(): Promise<void> {
     )
   }
 
+  const attendance = await seedAttendance(eventIdByTitle)
+
   console.log('\nSeed summary')
   console.log(`added=${added}`)
   console.log(`redated=${redated}`)
   console.log(`embedding-refreshed=${refreshed}`)
+  console.log(`organizer-renamed=${renamed}`)
   console.log(`skipped=${skipped}`)
   console.log(`failed=${failed}`)
+  console.log(`synthetic-attendees=${attendance.attendees}`)
+  console.log(`rsvps-upserted=${attendance.written}`)
+  console.log(`rsvps-removed=${attendance.removed}`)
+  console.log(`rsvps-skipped-events=${attendance.skippedEvents}`)
 
   if (failed > 0 || fatal) process.exitCode = 1
 }

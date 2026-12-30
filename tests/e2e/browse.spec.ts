@@ -30,6 +30,24 @@ test.describe('Browse and discovery', () => {
     await expect(page.getByText('No events match your filters.')).toBeVisible();
   });
 
+  test('signed-out browse shows one search field, mode control, and no view toggle', async ({ page }) => {
+    await page.goto('/events');
+    await expect(page.getByRole('searchbox')).toHaveCount(1);
+    await expect(page.getByRole('group', { name: 'Search mode' })).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Keyword', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page.getByRole('button', { name: 'AI', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    await expect(
+      page.getByRole('link', { name: 'Browse', exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('link', { name: 'For you', exact: true }),
+    ).toHaveCount(0);
+  });
+
   test('private and past events are absent from browse @smoke', async ({ page }) => {
     await makeEvent('Public upcoming event');
     await makeEvent('Private event', { isPublic: false });

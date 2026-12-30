@@ -4,7 +4,6 @@ import type { Event } from '@/generated/prisma';
 
 vi.mock('@/lib/events', () => ({
   spotsLeft: () => null,
-  organizerAccentClass: () => '',
 }));
 
 vi.mock('next/link', () => {
@@ -61,5 +60,30 @@ describe('EventCard public embedding state', () => {
     expect(container.textContent).toContain('cap 20');
     expect(container.textContent).not.toContain('embedding pending');
     expect(container.textContent).not.toMatch(/embedding/i);
+  });
+
+  it('keeps the card border neutral and tints the category badge instead', () => {
+    const { container } = render(
+      <ul>
+        <EventCard
+          event={makeEvent({ category: 'MUSIC' })}
+          going={3}
+          isMine={false}
+        />
+      </ul>,
+    );
+
+    const card = container.querySelector('li');
+    expect(card).not.toHaveClass('border-l-4');
+    expect(card?.className).not.toMatch(/border-l-/);
+
+    const categoryLink = container.querySelector(
+      'a[href="/events?category=MUSIC"]',
+    );
+    expect(categoryLink).toHaveClass(
+      'border-emerald-200',
+      'bg-emerald-50',
+      'text-emerald-800',
+    );
   });
 });

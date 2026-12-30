@@ -1,6 +1,7 @@
 'use client';
 
 import { ErrorFallback } from '@/components/ErrorFallback';
+import { pageTitle } from '@/lib/site';
 // This entry replaces the root layout, so it does not inherit the layout's
 // global stylesheet import; without this the `.card` / `.btn-primary` classes
 // used by ErrorFallback would render unstyled.
@@ -24,7 +25,7 @@ export default function GlobalError({
   return (
     <html lang="en">
       <body className="antialiased bg-background text-foreground">
-        <title>Something went wrong | EventPlanner</title>
+        <title>{pageTitle('Something went wrong')}</title>
         <div className="container mx-auto px-4 py-8">
           <ErrorFallback
             error={error}

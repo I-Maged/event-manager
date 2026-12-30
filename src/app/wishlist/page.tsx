@@ -6,11 +6,12 @@ import {
   getUserWishlist,
 } from '@/lib/events';
 import { formatEventDate } from '@/lib/time';
+import { pageTitle } from '@/lib/site';
 import { DismissPromotionButton, LeaveWishlistButton } from './WishlistButtons';
 import { CalendarLinks } from '@/components/CalendarLinks';
 
 export const metadata = {
-  title: 'Wishlist | EventPlanner',
+  title: pageTitle('Wishlist'),
 };
 
 // Session-gated: render on demand.

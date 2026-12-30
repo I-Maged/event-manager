@@ -7,7 +7,7 @@ import { CalendarLinks } from '@/components/CalendarLinks';
 import { InviteLinkManager } from './InviteLinkManager';
 import { RosterCheckInButton } from './RosterCheckInButton';
 import { auth } from '@/lib/auth/server';
-import { categoryLabel } from '@/lib/categories';
+import { categoryColorClass, categoryLabel } from '@/lib/categories';
 import type { Event } from '@/generated/prisma';
 // Session-gated visibility + live RSVP counts: render on demand.
 export const instant = false;
@@ -26,6 +26,7 @@ import {
   spotsLeft,
 } from '@/lib/events';
 import { formatEventDate } from '@/lib/time';
+import { pageTitle } from '@/lib/site';
 import { CommentForm } from './comments/CommentForm';
 import { CommentDeleteButton } from './comments/CommentDeleteButton';
 import { CommentSearch } from '@/components/CommentSearch';
@@ -39,12 +40,14 @@ export async function generateMetadata({
   await connection();
   const { id } = await params;
   const event = await getEventByIdCached(id);
-  if (!event) return { title: 'Event not found' };
+  if (!event) return { title: pageTitle('Event not found') };
   // Same visibility rule as the page: never leak private titles to metadata.
   const { data: session } = await auth.getSession();
   const userId = session?.user?.id ?? null;
-  if (!(await canViewEvent(event, userId))) return { title: 'Event not found' };
-  return { title: `${event.title} | EventPlanner` };
+  if (!(await canViewEvent(event, userId))) {
+    return { title: pageTitle('Event not found') };
+  }
+  return { title: pageTitle(event.title) };
 }
 
 async function RsvpSection({ eventId }: { eventId: string }) {
@@ -332,7 +335,7 @@ export default async function EventDetailPage({
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             <Link
               href={`/events?category=${event.category}`}
-              className="badge-organizer hover:underline"
+              className={`badge-organizer ${categoryColorClass(event.category)} hover:underline`}
             >
               {categoryLabel(event.category)}
             </Link>
