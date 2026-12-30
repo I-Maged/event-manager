@@ -59,8 +59,8 @@ describe('resolveOrganizerName', () => {
 
 describe('site title', () => {
   it('exposes the application title and formats page titles', () => {
-    expect(APP_TITLE).toBe('Event MANAGER');
-    expect(pageTitle('Browse events')).toBe('Browse events | Event MANAGER');
+    expect(APP_TITLE).toBe('Event Manager');
+    expect(pageTitle('Browse events')).toBe('Browse events | Event Manager');
   });
 });
 
@@ -223,7 +223,7 @@ describe('calendar output', () => {
     expect(ics.endsWith('END:VCALENDAR')).toBe(true);
     expect(ics).toContain('\r\n');
     expect(ics).not.toMatch(/[^\r]\n/);
-    expect(ics).toContain('PRODID:-//Event MANAGER//EN');
+    expect(ics).toContain('PRODID:-//Event Manager//EN');
     expect(ics).toContain('UID:evt_1@events.example.com');
     expect(ics).toContain('DTSTAMP:20261001T000000Z');
     expect(ics).toContain('DTSTART:20261020T180000Z');
