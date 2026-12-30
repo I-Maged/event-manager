@@ -43,7 +43,8 @@ model Event {
   // /invite/[token] can resolve the event in one lookup.
   inviteToken String? @unique
 
-  // Semantic embedding of title+description+category+location. Null until
+  // Semantic embedding of title, description, category, location, and
+  // organizerName when present (see eventEmbeddingText). Null until
   // generated. Untyped vector to stay model-agnostic; model and dimensions
   // record which embedding produced it.
   embedding           Unsupported("vector")?

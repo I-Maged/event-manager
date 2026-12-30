@@ -573,7 +573,7 @@ Commands:
 | `npm run test:e2e:smoke` | Smoke tests |
 | `npm run test:all` | Full test sequence |
 | `npm run reembed:all -- --allow-writes` | Overwrites every Event/Comment embedding and model metadata, then recomputes all UserTaste rows; the only rollback is another re-embed. Prints the target host and refuses without `--allow-writes` (or `PROBE_ALLOW=1`). |
-| `npm run seed:demo -- --allow-writes` | Inserts or re-dates 12 public demo events under the synthetic organizer “Demo organizer (seeded)” and writes their embeddings. Prints the target host and refuses without `--allow-writes` (or `PROBE_ALLOW=1`). |
+| `npm run seed:demo -- --allow-writes` | Inserts, re-dates, or re-embeds 12 public demo events under the synthetic organizer “Kultur Collective Berlin”, and upserts synthetic attendee GOING RSVPs with varied counts (idempotent; never touches real users). Prints the target host and refuses without `--allow-writes` (or `PROBE_ALLOW=1`). |
 
 Test layers:
 

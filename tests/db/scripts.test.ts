@@ -211,17 +211,28 @@ describe('reembed and seed write guards', () => {
 
   it('seed-demo-events refuses without --allow-writes and adds no rows', async () => {
     await makeEvent({ title: 'Existing Event' });
-    const snapshot = () =>
+    const eventSnapshot = () =>
       prisma.event.findMany({ orderBy: { id: 'asc' } });
+    const rsvpSnapshot = () =>
+      prisma.rSVP.findMany({ orderBy: { id: 'asc' } });
 
-    const before = await snapshot();
+    const eventsBefore = await eventSnapshot();
+    const rsvpsBefore = await rsvpSnapshot();
     const run = runScript('seed-demo-events.ts');
 
     expect(run.status).toBe(1);
     expectTestTarget(run);
     expect(run.stderr).toContain('Refusing to write');
-    const after = await snapshot();
-    expect(after).toEqual(before);
-    expect(after.filter((e) => e.userId === 'seed-demo-organizer')).toHaveLength(0);
+    const eventsAfter = await eventSnapshot();
+    expect(eventsAfter).toEqual(eventsBefore);
+    expect(
+      eventsAfter.filter((e) => e.userId === 'seed-demo-organizer'),
+    ).toHaveLength(0);
+    expect(await rsvpSnapshot()).toEqual(rsvpsBefore);
+    expect(
+      await prisma.rSVP.count({
+        where: { userId: { startsWith: 'seed-demo-attendee-' } },
+      }),
+    ).toBe(0);
   });
 });
