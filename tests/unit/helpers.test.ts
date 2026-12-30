@@ -9,7 +9,7 @@ import {
   googleCalendarUrl,
 } from '@/lib/calendar';
 import {
-  categoryAccentClass,
+  categoryColorClass,
   categoryLabel,
   EVENT_CATEGORIES,
   isEventCategory,
@@ -64,20 +64,35 @@ describe('site title', () => {
   });
 });
 
-describe('categoryAccentClass', () => {
-  it('gives every category a unique left-border accent', () => {
-    const accents = EVENT_CATEGORIES.map((category) =>
-      categoryAccentClass(category.value),
+describe('categoryColorClass', () => {
+  it('gives every category a unique soft tint for idle badges and chips', () => {
+    const idle = EVENT_CATEGORIES.map((category) =>
+      categoryColorClass(category.value),
     );
-    expect(new Set(accents).size).toBe(EVENT_CATEGORIES.length);
-    for (const accent of accents) {
-      expect(accent).toMatch(/^border-l-4 border-l-/);
+    expect(new Set(idle).size).toBe(EVENT_CATEGORIES.length);
+    for (const tone of idle) {
+      expect(tone).toMatch(/^border-\w+-200 bg-\w+-50 text-\w+-800/);
+      expect(tone).not.toContain('border-l-');
     }
   });
 
-  it('maps the example categories to green and blue', () => {
-    expect(categoryAccentClass('MUSIC')).toContain('border-l-emerald-500');
-    expect(categoryAccentClass('WELLNESS')).toContain('border-l-blue-500');
+  it('gives every category a distinct solid active-chip tone with white text', () => {
+    const active = EVENT_CATEGORIES.map((category) =>
+      categoryColorClass(category.value, true),
+    );
+    expect(new Set(active).size).toBe(EVENT_CATEGORIES.length);
+    for (const tone of active) {
+      expect(tone).toContain('bg-');
+      expect(tone).toContain('-700');
+      expect(tone).toContain('text-white');
+    }
+  });
+
+  it('maps the example categories to emerald and blue', () => {
+    expect(categoryColorClass('MUSIC')).toContain('border-emerald-200');
+    expect(categoryColorClass('MUSIC')).toContain('bg-emerald-50');
+    expect(categoryColorClass('MUSIC')).toContain('text-emerald-800');
+    expect(categoryColorClass('WELLNESS', true)).toContain('bg-blue-700');
   });
 });
 

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CalendarLinks } from '@/components/CalendarLinks';
-import { categoryAccentClass, categoryLabel } from '@/lib/categories';
+import { categoryColorClass, categoryLabel } from '@/lib/categories';
 import { categoryFilterHref } from '@/lib/discovery';
 import { type OrganizerEventStats } from '@/lib/events';
 import { formatEventDate } from '@/lib/time';
@@ -23,7 +23,7 @@ export function OrganizerEventCard({ row }: Props) {
       : `${counts.GOING} going`;
 
   return (
-    <li className={`card p-6 space-y-2 ${categoryAccentClass(event.category)}`}>
+    <li className="card p-6 space-y-2">
       <div className="flex items-start justify-between gap-3">
         <Link
           href={`/events/${event.id}`}
@@ -41,7 +41,7 @@ export function OrganizerEventCard({ row }: Props) {
       <div className="flex items-center gap-2 flex-wrap">
         <Link
           href={categoryFilterHref(event.category)}
-          className="badge-organizer hover:underline"
+          className={`badge-organizer ${categoryColorClass(event.category)} hover:underline`}
         >
           {categoryLabel(event.category)}
         </Link>

@@ -1,15 +1,13 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useTransition,
-} from 'react';
+import { useCallback, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { EventCategory } from '@/generated/prisma';
-import { categoryLabel, EVENT_CATEGORIES } from '@/lib/categories';
+import {
+  categoryColorClass,
+  categoryLabel,
+  EVENT_CATEGORIES,
+} from '@/lib/categories';
 import {
   DEFAULT_EVENT_LIST_PARAMS,
   eventListHref,
@@ -27,13 +25,8 @@ type Props = {
   organizerName: string | null;
 };
 
-const SEARCH_DEBOUNCE_MS = 300;
-
 const CHIP_BASE =
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs cursor-pointer transition-colors';
-const CHIP_IDLE =
-  'border-border text-muted hover:border-primary hover:text-primary';
-const CHIP_ACTIVE = 'border-primary bg-indigo-50 font-medium text-primary';
 
 /**
  * URL-driven filter bar. Receives the parsed params as props (no
@@ -44,13 +37,6 @@ const CHIP_ACTIVE = 'border-primary bg-indigo-50 font-medium text-primary';
 export function EventFilters({ params, categoryCounts, organizerName }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [query, setQuery] = useState(params.q);
-  const [syncedQuery, setSyncedQuery] = useState(params.q);
-
-  const paramsRef = useRef(params);
-  useEffect(() => {
-    paramsRef.current = params;
-  }, [params]);
 
   const navigate = useCallback(
     (href: string) => {
@@ -60,22 +46,6 @@ export function EventFilters({ params, categoryCounts, organizerName }: Props) {
     },
     [router, startTransition],
   );
-
-  // Resync the input when the URL changes elsewhere (Clear all, back/forward).
-  // Adjusting state during render is the recommended alternative to an effect.
-  if (params.q !== syncedQuery) {
-    setSyncedQuery(params.q);
-    setQuery(params.q);
-  }
-
-  // Debounce free-text search into the URL.
-  useEffect(() => {
-    if (query === params.q) return;
-    const timer = setTimeout(() => {
-      navigate(eventListHref(paramsRef.current, { q: query }));
-    }, SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [query, params.q, navigate]);
 
   const activeChips: { key: string; label: string; href: string }[] = [];
   if (params.q) {
@@ -120,73 +90,56 @@ export function EventFilters({ params, categoryCounts, organizerName }: Props) {
       className="card p-4 space-y-4"
       data-pending={isPending ? '' : undefined}
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="flex-1">
-          <label htmlFor="event-search" className="sr-only">
-            Search events
+      <div className="flex flex-wrap gap-3">
+        <div>
+          <label htmlFor="event-when" className="sr-only">
+            When
           </label>
-          <input
-            id="event-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search events, places, organizers"
-            autoComplete="off"
-            className="input-field"
-          />
+          <select
+            id="event-when"
+            value={params.when}
+            onChange={(event) =>
+              navigate(
+                eventListHref(params, {
+                  when: event.target.value as WhenFilter,
+                }),
+              )
+            }
+            className="input-field w-auto"
+          >
+            {WHEN_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="flex gap-3">
+        {!params.q && (
           <div>
-            <label htmlFor="event-when" className="sr-only">
-              When
+            <label htmlFor="event-sort" className="sr-only">
+              Sort by
             </label>
             <select
-              id="event-when"
-              value={params.when}
+              id="event-sort"
+              value={params.sort}
               onChange={(event) =>
                 navigate(
                   eventListHref(params, {
-                    when: event.target.value as WhenFilter,
+                    sort: event.target.value as EventListParams['sort'],
                   }),
                 )
               }
               className="input-field w-auto"
             >
-              {WHEN_OPTIONS.map((option) => (
+              {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
             </select>
           </div>
-
-          {!params.q && (
-            <div>
-              <label htmlFor="event-sort" className="sr-only">
-                Sort by
-              </label>
-              <select
-                id="event-sort"
-                value={params.sort}
-                onChange={(event) =>
-                  navigate(
-                    eventListHref(params, {
-                      sort: event.target.value as EventListParams['sort'],
-                    }),
-                  )
-                }
-                className="input-field w-auto"
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -204,7 +157,7 @@ export function EventFilters({ params, categoryCounts, organizerName }: Props) {
                   }),
                 )
               }
-              className={`${CHIP_BASE} ${active ? CHIP_ACTIVE : CHIP_IDLE}`}
+              className={`${CHIP_BASE} ${categoryColorClass(category.value, active)}`}
             >
               {category.label}
               <span className="text-[0.7rem] tabular-nums opacity-70">

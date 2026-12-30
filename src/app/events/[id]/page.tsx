@@ -7,7 +7,7 @@ import { CalendarLinks } from '@/components/CalendarLinks';
 import { InviteLinkManager } from './InviteLinkManager';
 import { RosterCheckInButton } from './RosterCheckInButton';
 import { auth } from '@/lib/auth/server';
-import { categoryLabel } from '@/lib/categories';
+import { categoryColorClass, categoryLabel } from '@/lib/categories';
 import type { Event } from '@/generated/prisma';
 // Session-gated visibility + live RSVP counts: render on demand.
 export const instant = false;
@@ -335,7 +335,7 @@ export default async function EventDetailPage({
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             <Link
               href={`/events?category=${event.category}`}
-              className="badge-organizer hover:underline"
+              className={`badge-organizer ${categoryColorClass(event.category)} hover:underline`}
             >
               {categoryLabel(event.category)}
             </Link>

@@ -62,7 +62,7 @@ describe('EventCard public embedding state', () => {
     expect(container.textContent).not.toMatch(/embedding/i);
   });
 
-  it('uses the category accent color on the card', () => {
+  it('keeps the card border neutral and tints the category badge instead', () => {
     const { container } = render(
       <ul>
         <EventCard
@@ -73,9 +73,17 @@ describe('EventCard public embedding state', () => {
       </ul>,
     );
 
-    expect(container.querySelector('li')).toHaveClass(
-      'border-l-4',
-      'border-l-emerald-500',
+    const card = container.querySelector('li');
+    expect(card).not.toHaveClass('border-l-4');
+    expect(card?.className).not.toMatch(/border-l-/);
+
+    const categoryLink = container.querySelector(
+      'a[href="/events?category=MUSIC"]',
+    );
+    expect(categoryLink).toHaveClass(
+      'border-emerald-200',
+      'bg-emerald-50',
+      'text-emerald-800',
     );
   });
 });
